@@ -1,3 +1,7 @@
+<p align="center">
+  <img src=".github/assets/banner.jpg" alt="Canastra do RS — as cinco canastras do Rio Grande do Sul, no celular, mesmo sem internet" width="100%">
+</p>
+
 # Canastra do RS
 
 Um PWA para jogar as cinco canastras que se jogam no Rio Grande do Sul contra bots, no celular, mesmo sem internet. O motor de regras é TypeScript puro e testado; a mesa é React.

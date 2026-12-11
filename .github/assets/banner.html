@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,400&family=Inter:wght@500;600&display=swap">
+<style>
+  :root {
+    --feltro: #1d4a37; --feltro-fundo: #143527; --feltro-claro: #2a5e47;
+    --latao: #c9a24a; --latao-claro: #e3c579;
+    --marfim: #f7f1e1; --marfim-sombra: #e4dcc6;
+    --tinta: #1b1b1b; --copas: #a8281f;
+    --texto: #ecf1e6; --texto-fraco: #a9c0b1;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; }
+  body {
+    position: relative;
+    background:
+      radial-gradient(ellipse 70% 90% at 72% 50%, var(--feltro-claro) 0%, var(--feltro) 45%, var(--feltro-fundo) 100%);
+    font-family: 'Inter', system-ui, sans-serif;
+    color: var(--texto);
+  }
+  /* textura de feltro */
+  body::before {
+    content: ''; position: absolute; inset: 0; opacity: .22; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .moldura {
+    position: absolute; inset: 22px; border: 1.5px solid rgb(201 162 74 / .55); border-radius: 18px;
+  }
+  .moldura::after {
+    content: ''; position: absolute; inset: 7px; border: 1px solid rgb(201 162 74 / .25); border-radius: 12px;
+  }
+  .texto { position: absolute; left: 92px; top: 0; bottom: 0; width: 640px; display: flex; flex-direction: column; justify-content: center; }
+  .selo {
+    font-size: 15px; font-weight: 600; letter-spacing: .22em; text-transform: uppercase; color: var(--latao-claro);
+    display: flex; align-items: center; gap: 14px; margin-bottom: 22px;
+  }
+  .selo::before { content: ''; width: 36px; height: 1.5px; background: var(--latao); }
+  h1 {
+    font-family: 'Fraunces', Georgia, serif; font-weight: 600; font-size: 104px; line-height: .95;
+    letter-spacing: -.02em; color: var(--marfim);
+    font-variation-settings: 'opsz' 144;
+  }
+  h1 em { font-style: italic; font-weight: 400; color: var(--latao-claro); }
+  .sub { margin-top: 26px; font-size: 24px; line-height: 1.45; color: var(--texto-fraco); max-width: 560px; font-weight: 500; }
+  .variantes { margin-top: 36px; display: flex; flex-wrap: wrap; gap: 10px; }
+  .variantes span {
+    font-size: 15px; font-weight: 600; color: var(--marfim); padding: 8px 15px; border-radius: 999px;
+    border: 1px solid rgb(201 162 74 / .5); background: rgb(20 53 39 / .55);
+  }
+
+  .leque { position: absolute; left: 905px; top: 370px; }
+  .carta {
+    position: absolute; width: 168px; height: 238px; left: -84px; top: -200px;
+    transform-origin: 50% 150%;
+    background: linear-gradient(160deg, var(--marfim) 60%, var(--marfim-sombra));
+    border-radius: 14px; border: 2px solid var(--latao);
+    box-shadow: 0 18px 30px rgb(0 0 0 / .35), 0 2px 0 rgb(255 255 255 / .6) inset;
+    font-family: 'Fraunces', Georgia, serif; color: var(--tinta);
+  }
+  .carta.vermelha { color: var(--copas); }
+  .canto { position: absolute; top: 12px; left: 14px; text-align: center; line-height: .9; }
+  .canto.baixo { top: auto; left: auto; bottom: 12px; right: 14px; transform: rotate(180deg); }
+  .canto b { display: block; font-size: 34px; font-weight: 600; }
+  .canto i { display: block; font-style: normal; font-size: 26px; }
+  .naipe { position: absolute; inset: 0; display: grid; place-items: center; font-size: 84px; }
+  .coringa .naipe { font-size: 26px; font-weight: 600; letter-spacing: .3em; writing-mode: vertical-rl; color: var(--copas); }
+  .coringa .estrela { position: absolute; left: 50%; top: 50%; transform: translate(-50%,-50%); font-size: 120px; color: var(--latao); opacity: .25; }
+  .brilho {
+    position: absolute; left: 905px; top: 330px; width: 620px; height: 520px; transform: translate(-50%,-50%);
+    background: radial-gradient(closest-side, rgb(227 197 121 / .22), transparent);
+  }
+</style>
+</head>
+<body>
+  <div class="brilho"></div>
+  <div class="moldura"></div>
+
+  <div class="texto">
+    <div class="selo">PWA offline · contra bots</div>
+    <h1>Canastra<br><em>do RS</em></h1>
+    <p class="sub">As cinco canastras que se jogam no Rio Grande do Sul, no celular — mesmo sem internet.</p>
+    <div class="variantes">
+      <span>Tradicional</span><span>Buraco</span><span>Tranca</span><span>Só com 2</span><span>Uruguaia</span>
+    </div>
+  </div>
+
+  <div class="leque">
+    <div class="carta" style="transform: rotate(-30deg) translateY(10px)">
+      <div class="canto"><b>2</b><i>♣</i></div><div class="naipe">♣</div><div class="canto baixo"><b>2</b><i>♣</i></div>
+    </div>
+    <div class="carta vermelha" style="transform: rotate(-15deg) translateY(2px)">
+      <div class="canto"><b>K</b><i>♦</i></div><div class="naipe">♦</div><div class="canto baixo"><b>K</b><i>♦</i></div>
+    </div>
+    <div class="carta" style="transform: rotate(0deg)">
+      <div class="canto"><b>A</b><i>♠</i></div><div class="naipe">♠</div><div class="canto baixo"><b>A</b><i>♠</i></div>
+    </div>
+    <div class="carta vermelha" style="transform: rotate(15deg) translateY(2px)">
+      <div class="canto"><b>A</b><i>♥</i></div><div class="naipe">♥</div><div class="canto baixo"><b>A</b><i>♥</i></div>
+    </div>
+    <div class="carta coringa" style="transform: rotate(30deg) translateY(10px)">
+      <div class="estrela">★</div><div class="naipe">CORINGA</div>
+    </div>
+  </div>
+</body>
+</html>
