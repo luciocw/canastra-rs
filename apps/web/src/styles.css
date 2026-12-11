@@ -224,7 +224,7 @@ button {
 .inicio {
   width: min(100%, 560px);
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 28px);
+  padding: calc(env(safe-area-inset-top) + 28px) 20px 0;
 }
 
 .inicio-topo {
@@ -819,4 +819,38 @@ button {
   .mao .carta {
     transition: none;
   }
+}
+
+/* Botão de começar preso no pé da tela inicial */
+.inicio-comecar {
+  position: sticky;
+  bottom: 0;
+  margin: 12px -20px 0;
+  padding: 12px 20px calc(env(safe-area-inset-bottom) + 12px);
+  background: linear-gradient(to bottom, rgb(20 53 39 / 0), var(--feltro-fundo) 35%);
+}
+
+.inicio-comecar .botao-grande {
+  width: 100%;
+}
+
+/* Cartas separadas para entrar num jogo da mesa, antes de baixar */
+.jogo-cartas .carta-pendente {
+  display: flex;
+  margin-left: -16px;
+}
+
+.carta-pendente .carta {
+  outline: 2px dashed var(--latao-claro);
+  outline-offset: -2px;
+}
+
+/* O 10 tem dois dígitos: aperta para caber no canto à mostra das cartas sobrepostas */
+.carta-dez {
+  letter-spacing: -0.08em;
+}
+
+.carta-mesa .carta-dez {
+  font-size: 0.85em;
+  letter-spacing: -0.1em;
 }

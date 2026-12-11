@@ -1,4 +1,5 @@
 import {
+  isPileFrozen,
   pileBlockReason,
   sortByRank,
   sortBySuit,
@@ -94,6 +95,13 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
   );
 };
 
+/** Cartas da mão separadas para entrar no jogo `meldId` da mesa. */
+const stagedCards = (state: TableState, meldId: string): Card[] => {
+  const ids = state.staged.additions[meldId] ?? [];
+  const hand = state.game.players[HUMAN_SEAT]?.hand ?? [];
+  return ids.flatMap((id) => hand.filter((card) => card.id === id));
+};
+
 const handCards = (state: TableState): Card[] => {
   const hidden = new Set(stagedIds(state.staged));
   const hand = state.game.players[HUMAN_SEAT]?.hand ?? [];
@@ -166,7 +174,7 @@ const TeamArea = ({ game, team, state, dispatch }: AreaProps & { readonly game: 
               key={meld.id}
               meld={meld}
               variant={variant}
-              pending={ours ? (state.staged.additions[meld.id]?.length ?? 0) : 0}
+              pending={ours ? stagedCards(state, meld.id) : []}
               {...(canAdd ? { onPress: (meldId: string) => dispatch({ type: 'separar-em', meldId }) } : {})}
             />
           ))}
@@ -179,6 +187,7 @@ const TeamArea = ({ game, team, state, dispatch }: AreaProps & { readonly game: 
 const Center = ({ game }: { readonly game: GameState }) => {
   const top = topOfDiscard(game);
   const blocked = top ? pileBlockReason(game) : null;
+  const frozen = top !== undefined && isPileFrozen(game, HUMAN_SEAT);
   return (
     <section className="centro" aria-label="Monte e lixo">
       <div className="pilha">
@@ -194,7 +203,7 @@ const Center = ({ game }: { readonly game: GameState }) => {
         ) : (
           <span className="carta carta-mesa carta-vazia" aria-label="Lixo vazio" />
         )}
-        <span className="pilha-nome">{blocked ? 'Trancado' : 'Lixo'}</span>
+        <span className="pilha-nome">{blocked ? 'Trancado' : frozen ? 'Congelado' : 'Lixo'}</span>
       </div>
     </section>
   );
@@ -247,6 +256,9 @@ const StatusLine = ({ state }: { readonly state: TableState }) => {
     if (game.phase === 'comprar') {
       const blocked = pileBlockReason(game);
       if (blocked) return `Sua vez: compre do monte. ${blocked}`;
+      if (isPileFrozen(game, HUMAN_SEAT)) {
+        return 'Sua vez: compre do monte. O lixo está congelado: só sai com 2 cartas naturais iguais à de cima.';
+      }
       return 'Sua vez: compre do monte, ou escolha as cartas que formam jogo com o lixo e pegue o lixo.';
     }
     if (selected.length === 0) return 'Escolha cartas para baixar, ou uma carta para descartar.';
@@ -275,13 +287,20 @@ const ActionBar = ({ state, dispatch }: AreaProps) => {
     );
   }
   if (game.phase === 'comprar') {
-    const blocked = pileBlockReason(game) !== null;
+    const reason = pileBlockReason(game);
+    const blocked = reason !== null;
     return (
       <div className="acoes">
         <button type="button" className="botao botao-principal" onClick={() => dispatch({ type: 'comprar' })}>
           Comprar
         </button>
-        <button type="button" className="botao" disabled={blocked} onClick={() => dispatch({ type: 'pegar-lixo' })}>
+        <button
+          type="button"
+          className="botao"
+          disabled={blocked}
+          title={reason ?? undefined}
+          onClick={() => dispatch({ type: 'pegar-lixo' })}
+        >
           Pegar o lixo
         </button>
         {selected.length >= 3 ? (

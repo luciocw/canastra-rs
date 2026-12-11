@@ -75,11 +75,14 @@ export const Home = ({ saved, onStart, onResume }: HomeProps) => {
       </fieldset>
 
       <div className="inicio-acoes">
-        <button type="button" className="botao botao-principal botao-grande" onClick={() => onStart(variantId, mode)}>
-          {saved ? 'Começar outra partida' : 'Começar a partida'}
-        </button>
         <button type="button" className="botao-texto" onClick={() => setRulesOpen(true)}>
           Ver as regras da {variant.name.toLowerCase()}
+        </button>
+      </div>
+      {/* Fica preso no pé da tela enquanto a pessoa rola as variantes. */}
+      <div className="inicio-comecar">
+        <button type="button" className="botao botao-principal botao-grande" onClick={() => onStart(variantId, mode)}>
+          {saved ? 'Começar outra partida' : 'Começar a partida'}
         </button>
       </div>
       <RulesSheet variant={variant} open={rulesOpen} onClose={() => setRulesOpen(false)} />
