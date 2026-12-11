@@ -599,24 +599,60 @@ button {
 }
 
 .selo {
-  padding: 1px 6px;
-  border-radius: 4px;
-  font-weight: 700;
+  padding: 2px 8px;
+  border-radius: 5px;
+  background: var(--canastra-cor);
+  color: #17120a;
+  font-size: 0.8rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
 }
 
-.selo-real {
-  background: var(--latao);
-  color: #1c1608;
+/* Cada tipo de canastra tem a sua cor: no selo, na borda e no brilho do jogo. */
+.selo-real,
+.jogo-real {
+  --canastra-cor: #e3c579;
+  --canastra-brilho: rgb(227 197 121 / 0.2);
 }
 
-.selo-limpa {
-  background: var(--marfim);
-  color: var(--feltro-fundo);
+.selo-limpa,
+.jogo-limpa {
+  --canastra-cor: #9ccfff;
+  --canastra-brilho: rgb(156 207 255 / 0.2);
 }
 
-.selo-suja {
-  background: rgb(236 241 230 / 0.2);
-  color: var(--texto);
+.selo-suja,
+.jogo-suja {
+  --canastra-cor: #d08a5c;
+  --canastra-brilho: rgb(208 138 92 / 0.2);
+}
+
+.jogo.jogo-canastra {
+  border: 2px solid var(--canastra-cor);
+  box-shadow: 0 0 0 3px var(--canastra-brilho);
+}
+
+.jogo.jogo-completou {
+  animation: canastra-completou 1.4s ease-out;
+}
+
+@keyframes canastra-completou {
+  0% {
+    box-shadow: 0 0 0 3px var(--canastra-brilho), 0 0 0 0 var(--canastra-cor);
+  }
+  35% {
+    box-shadow: 0 0 0 3px var(--canastra-brilho), 0 0 22px 6px var(--canastra-cor);
+  }
+  100% {
+    box-shadow: 0 0 0 3px var(--canastra-brilho), 0 0 0 0 transparent;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jogo.jogo-completou {
+    animation: none;
+  }
 }
 
 .centro {
@@ -1140,7 +1176,7 @@ button {
 }
 
 /* Jogo onde a carta do lixo pode entrar, esperando a escolha da pessoa */
-.jogo-alvo {
+.jogo.jogo-alvo {
   border-color: var(--latao-claro);
   box-shadow: 0 0 0 2px var(--latao-claro);
   animation: jogo-alvo 1.2s ease-in-out infinite alternate;
