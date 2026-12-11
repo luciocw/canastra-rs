@@ -310,7 +310,7 @@ const ActionBar = ({ state, dispatch }: AreaProps) => {
         disabled={selected.length !== 1}
         onClick={() => dispatch({ type: 'descartar' })}
       >
-        Descartar
+        {staged ? 'Baixar e descartar' : 'Descartar'}
       </button>
       {selected.length > 0 ? (
         <button type="button" className="botao botao-discreto" onClick={() => dispatch({ type: 'limpar' })}>

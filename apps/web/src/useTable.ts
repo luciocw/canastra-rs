@@ -64,6 +64,13 @@ const play = (state: TableState, action: Action): TableState => {
   return fresh(result.state, null);
 };
 
+/** Baixa de uma vez os jogos novos e as cartas separadas para jogos da mesa. */
+const layDownStaged = (state: TableState) => {
+  const additions = Object.entries(state.staged.additions).map(([meldId, cardIds]) => ({ meldId, cardIds }));
+  const newMelds = state.staged.newMelds.map((cardIds) => ({ cardIds }));
+  return applyAction(state.game, HUMAN_SEAT, { type: 'baixar', newMelds, additions });
+};
+
 const pickUp = (state: TableState): TableState => {
   const { game, selected, staged } = state;
   const extraMelds = staged.newMelds.map((cardIds) => ({ cardIds }));
@@ -147,9 +154,7 @@ const reduce = (state: TableState, command: TableCommand): TableState => {
       if (!hasStaged(state.staged)) {
         return { ...state, notice: { tone: 'erro', text: 'Separe um jogo novo ou toque num jogo da mesa para juntar cartas.' } };
       }
-      const additions = Object.entries(state.staged.additions).map(([meldId, cardIds]) => ({ meldId, cardIds }));
-      const newMelds = state.staged.newMelds.map((cardIds) => ({ cardIds }));
-      const result = applyAction(state.game, HUMAN_SEAT, { type: 'baixar', newMelds, additions });
+      const result = layDownStaged(state);
       if (!result.ok) return { ...state, notice: { tone: 'erro', text: result.error } };
       return fresh(result.state, null);
     }
@@ -158,7 +163,14 @@ const reduce = (state: TableState, command: TableCommand): TableState => {
       if (state.selected.length !== 1 || !cardId) {
         return { ...state, notice: { tone: 'erro', text: 'Escolha uma carta só para descartar.' } };
       }
-      return play({ ...state, staged: EMPTY_STAGED }, { type: 'descartar', cardId });
+      if (!hasStaged(state.staged)) return play(state, { type: 'descartar', cardId });
+      // O que foi separado vai para a mesa antes do descarte; se não puder
+      // baixar, nada muda e a pessoa vê o motivo.
+      const laid = layDownStaged(state);
+      if (!laid.ok) return { ...state, notice: { tone: 'erro', text: laid.error } };
+      const discarded = applyAction(laid.state, HUMAN_SEAT, { type: 'descartar', cardId });
+      if (!discarded.ok) return { ...fresh(laid.state, null), notice: { tone: 'erro', text: discarded.error } };
+      return fresh(discarded.state, null);
     }
     case 'vez-do-bot':
       return botTurn(state);
