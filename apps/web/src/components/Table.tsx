@@ -46,6 +46,7 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
   const [layout, setLayout] = useState<MeldLayout>(loadMeldLayout);
   const [level, setLevel] = useState(() => levelFor(difficulty, initial.variantId));
   const { state, dispatch } = useTable(initial, BOT_DELAY_MS[speed], level);
+  useShowOurMeldsOnOurTurn(state.game);
   useHandResults(state.game, (won) => {
     const record = recordHand(state.game.variantId, won);
     if (difficulty === 'auto') setLevel(record.level);
@@ -180,6 +181,21 @@ const useHandResults = (game: GameState, onResult: (won: boolean) => void): void
     const best = Math.max(...result.teams.filter((_, team) => team !== ours).map((team) => team.total));
     report.current(mine > best);
   }, [game]);
+};
+
+/**
+ * Quando chega a vez da pessoa e a toalha não mostra tudo (celular com muitos
+ * jogos), rola até os jogos dela, que são os que ela vai tocar.
+ */
+const useShowOurMeldsOnOurTurn = (game: GameState): void => {
+  const myTurn = game.currentPlayer === HUMAN_SEAT && game.phase === 'comprar';
+  useEffect(() => {
+    if (!myTurn) return;
+    const ours = document.querySelector('.mesa-feltro > .area-nossa');
+    if (ours && typeof ours.scrollIntoView === 'function') {
+      ours.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }, [myTurn]);
 };
 
 /** Cartas da mão separadas para entrar no jogo `meldId` da mesa. */

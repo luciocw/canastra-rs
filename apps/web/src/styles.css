@@ -1548,3 +1548,124 @@ button {
   border-radius: 3px;
   background: rgb(236 241 230 / 0.25);
 }
+
+/*
+ * Celular (mobile first): cada linha de jogos conta. A contagem vira um
+ * selinho no canto do jogo e o selo da canastra fica sobre a parte de baixo
+ * das cartas, que é lisa; monte e lixo encolhem. Assim os nossos jogos
+ * aparecem sem precisar rolar a toalha.
+ */
+@media (max-width: 1023px), (max-height: 639px) {
+  .jogo {
+    position: relative;
+    padding: 5px;
+  }
+
+  .jogo-rodape {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+
+  .jogo-total,
+  .jogo-pendente {
+    position: absolute;
+    top: -6px;
+    min-width: 18px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #17241d;
+    box-shadow: 0 0 0 1px rgb(236 241 230 / 0.25);
+    font-size: 0.68rem;
+    font-weight: 700;
+    line-height: 16px;
+    text-align: center;
+  }
+
+  .jogo-total {
+    right: -5px;
+  }
+
+  .jogo-pendente {
+    left: -5px;
+  }
+
+  .selo {
+    position: absolute;
+    bottom: 7px;
+    left: 50%;
+    padding: 1px 6px;
+    font-size: 0.66rem;
+    transform: translateX(-50%);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.35);
+  }
+
+  .mesa-jogos-empilhado .jogo-rodape {
+    flex-direction: row;
+  }
+
+  .area-jogos {
+    gap: 9px 8px;
+  }
+
+  .mesa-feltro,
+  .mesa-sala-duplas .mesa-feltro {
+    gap: 8px;
+    padding-top: 20px;
+    padding-bottom: 22px;
+  }
+
+  .area {
+    gap: 8px;
+  }
+
+  .area-cabecalho {
+    min-height: 18px;
+  }
+
+  .centro {
+    gap: 22px;
+    padding: 0;
+  }
+
+  /* Os jogos dos adversários só precisam ser lidos: no celular ficam menores. */
+  .area:not(.area-nossa) .jogo-cartas {
+    --mini-l: 25px;
+    --mini-a: 35px;
+    --faixa: 13px;
+  }
+
+  .area:not(.area-nossa) .jogo-cartas .carta-mesa {
+    width: var(--mini-l);
+    height: var(--mini-a);
+  }
+
+  .area:not(.area-nossa) .jogo-cartas .carta-canto {
+    top: 2px;
+    left: 2px;
+    font-size: 11px;
+  }
+
+  .mesa-jogos-leque .area:not(.area-nossa) .jogo-cartas .carta + .carta {
+    margin-left: -13px;
+  }
+
+  .area:not(.area-nossa) .selo {
+    bottom: 5px;
+    font-size: 0.6rem;
+  }
+
+  .pilha .carta-mesa {
+    width: 38px;
+    height: 54px;
+  }
+
+  .pilha .carta-mesa .carta-canto {
+    font-size: 15px;
+  }
+
+  .pilha-nome,
+  .pilha-autor {
+    font-size: 0.7rem;
+  }
+}
