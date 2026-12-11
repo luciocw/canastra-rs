@@ -438,6 +438,8 @@ button {
  */
 .mesa-sala {
   position: relative;
+  /* As fichas dos jogadores ficam por cima da borda, mas nunca dos painéis. */
+  isolation: isolate;
   display: grid;
   min-height: 0;
   padding: 16px 6px 18px;
