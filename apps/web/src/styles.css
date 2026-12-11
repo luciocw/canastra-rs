@@ -1000,3 +1000,89 @@ button {
     animation: none;
   }
 }
+
+/*
+ * Desktop e tablet deitado: a mesa usa a largura. Os jogos dos adversários
+ * ficam à esquerda, monte e lixo no meio e os nossos à direita; as cartas
+ * crescem.
+ */
+@media (min-width: 1024px) and (min-height: 640px) {
+  :root {
+    --carta-l: 76px;
+    --mini-l: 40px;
+    --mini-a: 56px;
+  }
+
+  .mesa {
+    width: min(100%, 1320px);
+    font-size: 1.06rem;
+  }
+
+  .acoes {
+    justify-self: center;
+    width: min(100%, 640px);
+  }
+
+  .mesa-topo,
+  .assentos,
+  .mesa-base {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+
+  .mesa-feltro {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-auto-flow: dense;
+    align-items: start;
+    gap: 16px 28px;
+    padding: 8px 24px 16px;
+  }
+
+  .mesa-feltro > .area {
+    grid-column: 1;
+  }
+
+  .mesa-feltro > .area-nossa,
+  .mesa-feltro > .separados {
+    grid-column: 3;
+  }
+
+  .mesa-feltro > .centro {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    flex-direction: column;
+    align-self: start;
+    position: sticky;
+    top: 0;
+    padding: 8px 0;
+    border: 0;
+  }
+
+  .carta-mesa .carta-canto {
+    top: 4px;
+    left: 4px;
+    font-size: 16px;
+  }
+
+  .jogo-cartas .carta + .carta {
+    margin-left: -20px;
+  }
+
+  .pilha .carta-mesa {
+    width: 64px;
+    height: 90px;
+  }
+
+  .pilha .carta-mesa .carta-canto {
+    font-size: 22px;
+  }
+
+  .area-tres .carta-mesa {
+    width: 28px;
+    height: 38px;
+  }
+
+  .area-tres .carta-mesa .carta-canto {
+    font-size: 12px;
+  }
+}
