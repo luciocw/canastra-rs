@@ -3,6 +3,7 @@ import {
   pileBlockReason,
   sortByRank,
   sortBySuit,
+  tablePoints,
   teamOf,
   topOfDiscard,
   variantOf,
@@ -211,16 +212,36 @@ const handCards = (state: TableState): Card[] => {
   return hand.filter((card) => !hidden.has(card.id));
 };
 
-const Scoreboard = ({ game }: { readonly game: GameState }) => (
-  <div className="placar" aria-label="Placar">
-    {game.scores.map((score, team) => (
-      <span key={team} className={`placar-time${team === teamOf(game, HUMAN_SEAT) ? ' placar-nosso' : ''}`}>
-        <span className="placar-nome">{teamName(game, team)}</span>
-        <span className="placar-pontos">{score.toLocaleString('pt-BR')}</span>
-      </span>
-    ))}
-  </div>
-);
+const inHand = (game: GameState): boolean => game.phase === 'comprar' || game.phase === 'jogar';
+
+/** Pontos com sinal: +350, −200, 0. */
+export const signed = (points: number): string =>
+  points > 0 ? `+${points.toLocaleString('pt-BR')}` : points < 0 ? `−${Math.abs(points).toLocaleString('pt-BR')}` : '0';
+
+/**
+ * Placar da partida e, durante a mão, quanto cada time já tem na mesa:
+ * cartas baixadas, canastras e 3 vermelhos. É parcial: as cartas na mão, a
+ * batida e o morto só entram no fim da mão.
+ */
+const Scoreboard = ({ game }: { readonly game: GameState }) => {
+  const table = inHand(game) ? tablePoints(game) : null;
+  return (
+    <div className="placar" aria-label="Placar">
+      {game.scores.map((score, team) => (
+        <span key={team} className={`placar-time${team === teamOf(game, HUMAN_SEAT) ? ' placar-nosso' : ''}`}>
+          <span className="placar-nome">{teamName(game, team)}</span>
+          <span className="placar-pontos">{score.toLocaleString('pt-BR')}</span>
+          {table ? (
+            <span className="placar-parcial">
+              <span className="sr-only">na mesa nesta mão: </span>
+              {signed(table[team] ?? 0)}
+            </span>
+          ) : null}
+        </span>
+      ))}
+    </div>
+  );
+};
 
 /**
  * Lugar de cada jogador em volta da mesa, no sentido em que a vez anda:
@@ -286,6 +307,9 @@ const TeamArea = ({ game, team, state, dispatch }: AreaProps & { readonly game: 
     <section className={`area${ours ? ' area-nossa' : ''}`} aria-label={`Jogos de ${teamName(game, team)}`}>
       <div className="area-cabecalho">
         <span className="area-nome">{ours && game.mode === 'duplas' ? 'Nossos jogos' : `Jogos de ${teamName(game, team)}`}</span>
+        {teamState.melds.length > 0 || teamState.redThrees.length > 0 ? (
+          <span className="area-pontos">{signed(tablePoints(game)[team] ?? 0)} pts</span>
+        ) : null}
         {teamState.redThrees.length > 0 ? (
           <span className="area-tres">
             {teamState.redThrees.map((card) => (
