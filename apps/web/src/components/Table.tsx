@@ -9,10 +9,19 @@ import {
   type Card,
   type GameState,
 } from '@canastra/engine';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { discardedBy, HUMAN_SEAT, teamName } from '../labels.js';
-import { BOT_DELAY_MS, loadBotSpeed, saveBotSpeed, type BotSpeed } from '../storage.js';
-import { stagedIds, useTable, type TableCommand, type TableState } from '../useTable.js';
+import {
+  BOT_DELAY_MS,
+  LEVEL_NAMES,
+  levelFor,
+  loadBotSpeed,
+  loadDifficulty,
+  recordHand,
+  saveBotSpeed,
+  type BotSpeed,
+} from '../storage.js';
+import { freshCards, stagedIds, useTable, type TableCommand, type TableState } from '../useTable.js';
 import { Hand } from './Hand.js';
 import { HandSummary } from './HandSummary.js';
 import { HistorySheet } from './HistorySheet.js';
@@ -30,7 +39,13 @@ type SortOrder = 'naipe' | 'valor';
 
 export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
   const [speed, setSpeed] = useState<BotSpeed>(loadBotSpeed);
-  const { state, dispatch } = useTable(initial, BOT_DELAY_MS[speed]);
+  const [difficulty] = useState(loadDifficulty);
+  const [level, setLevel] = useState(() => levelFor(difficulty, initial.variantId));
+  const { state, dispatch } = useTable(initial, BOT_DELAY_MS[speed], level);
+  useHandResults(state.game, (won) => {
+    const record = recordHand(state.game.variantId, won);
+    if (difficulty === 'auto') setLevel(record.level);
+  });
   const [order, setOrder] = useState<SortOrder>('naipe');
   const [rulesOpen, setRulesOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -49,7 +64,9 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
         </button>
         <div className="mesa-titulo">
           <span className="mesa-variante">{variant.name}</span>
-          <span className="mesa-mao">Mão {game.handNumber} · até {variant.target.toLocaleString('pt-BR')}</span>
+          <span className="mesa-mao">
+            Mão {game.handNumber} · até {variant.target.toLocaleString('pt-BR')} · bots {LEVEL_NAMES[level]}
+          </span>
         </div>
         <Scoreboard game={game} />
         <button
@@ -65,16 +82,20 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
         </button>
       </header>
 
-      <Seats game={game} />
-
-      <main className="mesa-feltro">
-        {otherTeams.map((team) => (
-          <TeamArea key={team} game={game} team={team} state={state} dispatch={dispatch} />
-        ))}
-        <Center game={game} />
-        <TeamArea game={game} team={ourTeam} state={state} dispatch={dispatch} />
-        <StagingTray state={state} dispatch={dispatch} />
-      </main>
+      <div className={`mesa-sala mesa-sala-${game.mode}`}>
+        {/* A toalha verde com a borda de madeira; os jogadores sentam em volta. */}
+        <div className="mesa-borda">
+          <main className="mesa-feltro">
+            {otherTeams.map((team) => (
+              <TeamArea key={team} game={game} team={team} state={state} dispatch={dispatch} />
+            ))}
+            <Center game={game} />
+            <TeamArea game={game} team={ourTeam} state={state} dispatch={dispatch} />
+            <StagingTray state={state} dispatch={dispatch} />
+          </main>
+        </div>
+        <Seats game={game} />
+      </div>
 
       <footer className="mesa-base">
         <div className="mao-cabecalho">
@@ -94,6 +115,7 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
         <Hand
           cards={order === 'naipe' ? sortBySuit(handCards(state)) : sortByRank(handCards(state))}
           selected={state.selected}
+          fresh={freshCards(state)}
           onToggle={(cardId) => dispatch({ type: 'alternar', cardId })}
           disabled={game.phase === 'fim-da-mao' || game.phase === 'fim-de-jogo'}
         />
@@ -123,6 +145,34 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
   );
 };
 
+/**
+ * Avisa uma vez, quando uma mão jogada nesta tela termina, se a dupla (ou a
+ * pessoa, no mano a mano) fez mais pontos que os adversários. Uma partida
+ * retomada já com a mão encerrada não conta de novo.
+ */
+const useHandResults = (game: GameState, onResult: (won: boolean) => void): void => {
+  const playing = useRef(game.phase === 'comprar' || game.phase === 'jogar');
+  const report = useRef(onResult);
+  useEffect(() => {
+    report.current = onResult;
+  });
+  useEffect(() => {
+    const ended = game.phase === 'fim-da-mao' || game.phase === 'fim-de-jogo';
+    if (!ended) {
+      playing.current = true;
+      return;
+    }
+    if (!playing.current) return;
+    playing.current = false;
+    const result = game.history.at(-1);
+    if (!result) return;
+    const ours = teamOf(game, HUMAN_SEAT);
+    const mine = result.teams[ours]?.total ?? 0;
+    const best = Math.max(...result.teams.filter((_, team) => team !== ours).map((team) => team.total));
+    report.current(mine > best);
+  }, [game]);
+};
+
 /** Cartas da mão separadas para entrar no jogo `meldId` da mesa. */
 const stagedCards = (state: TableState, meldId: string): Card[] => {
   const ids = state.staged.additions[meldId] ?? [];
@@ -147,23 +197,47 @@ const Scoreboard = ({ game }: { readonly game: GameState }) => (
   </div>
 );
 
+/**
+ * Lugar de cada jogador em volta da mesa, no sentido em que a vez anda:
+ * você embaixo, quem joga depois à esquerda, a dupla em frente e o último à
+ * direita. No mano a mano o adversário senta em frente.
+ */
+const seatPlace = (game: GameState, seat: number): string => {
+  if (seat === HUMAN_SEAT) return 'baixo';
+  if (game.mode === 'individual') return 'topo';
+  return ['baixo', 'esquerda', 'topo', 'direita'][(seat - HUMAN_SEAT + 4) % 4] ?? 'topo';
+};
+
 const Seats = ({ game }: { readonly game: GameState }) => (
   <ul className="assentos">
     {game.players.map((player, seat) => {
-      if (seat === HUMAN_SEAT) return null;
-      const partner = game.mode === 'duplas' && teamOf(game, seat) === teamOf(game, HUMAN_SEAT);
+      const you = seat === HUMAN_SEAT;
+      const partner = !you && game.mode === 'duplas' && teamOf(game, seat) === teamOf(game, HUMAN_SEAT);
       const active = game.currentPlayer === seat && (game.phase === 'comprar' || game.phase === 'jogar');
+      const count = `${player.hand.length} ${player.hand.length === 1 ? 'carta' : 'cartas'}`;
       return (
         <li
           key={seat}
-          className={`assento${active ? ' assento-ativo' : ''}${partner ? ' assento-parceiro' : ''}`}
-          aria-label={`${player.name}${partner ? ', sua dupla' : ''}, ${player.hand.length} ${player.hand.length === 1 ? 'carta' : 'cartas'}`}
+          className={`assento assento-${seatPlace(game, seat)}${active ? ' assento-ativo' : ''}${partner ? ' assento-parceiro' : ''}`}
+          aria-label={you ? `Você${active ? ', sua vez' : ''}` : `${player.name}${partner ? ', sua dupla' : ''}, ${count}`}
         >
           <span className="assento-nome">{player.name}</span>
-          {partner ? <span className="assento-dupla" aria-hidden="true">dupla</span> : null}
-          <span className="assento-cartas" aria-hidden="true">
-            {player.hand.length}
-          </span>
+          {partner ? (
+            <span className="assento-dupla" aria-hidden="true">
+              dupla
+            </span>
+          ) : null}
+          {you ? (
+            active ? (
+              <span className="assento-vez" aria-hidden="true">
+                sua vez
+              </span>
+            ) : null
+          ) : (
+            <span className="assento-cartas" aria-hidden="true">
+              {player.hand.length}
+            </span>
+          )}
         </li>
       );
     })}
@@ -181,6 +255,7 @@ const TeamArea = ({ game, team, state, dispatch }: AreaProps & { readonly game: 
   if (!teamState) return null;
   const ours = team === teamOf(game, HUMAN_SEAT);
   const canAdd = ours && game.currentPlayer === HUMAN_SEAT && game.phase === 'jogar' && state.selected.length > 0;
+  const choosingPileTarget = ours && game.phase === 'comprar' && state.pileTargets.length > 0;
   const morto = game.mortos[team];
   return (
     <section className={`area${ours ? ' area-nossa' : ''}`} aria-label={`Jogos de ${teamName(game, team)}`}>
@@ -207,7 +282,11 @@ const TeamArea = ({ game, team, state, dispatch }: AreaProps & { readonly game: 
               meld={meld}
               variant={variant}
               pending={ours ? stagedCards(state, meld.id) : []}
+              highlight={choosingPileTarget && state.pileTargets.includes(meld.id)}
               {...(canAdd ? { onPress: (meldId: string) => dispatch({ type: 'separar-em', meldId }) } : {})}
+              {...(choosingPileTarget && state.pileTargets.includes(meld.id)
+                ? { onPress: (meldId: string) => dispatch({ type: 'lixo-em', meldId }) }
+                : {})}
             />
           ))}
         </div>
@@ -299,7 +378,12 @@ const StatusLine = ({ state }: { readonly state: TableState }) => {
     if (selected.length === 1) return 'Descarte essa carta ou toque num jogo seu.';
     return 'Separe como jogo novo ou toque num jogo seu.';
   };
-  const showNotice = notice && (notice.tone === 'erro' || game.currentPlayer !== HUMAN_SEAT);
+  const showNotice =
+    notice &&
+    (notice.tone === 'erro' ||
+      game.currentPlayer !== HUMAN_SEAT ||
+      state.pileTargets.length > 0 ||
+      (game.phase === 'jogar' && selected.length === 0));
   return (
     <p className={`status${showNotice && notice.tone === 'erro' ? ' status-erro' : ''}`} role="status" aria-live="polite">
       {showNotice ? notice.text : hint()}

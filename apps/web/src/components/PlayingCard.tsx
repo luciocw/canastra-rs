@@ -4,6 +4,8 @@ interface PlayingCardProps {
   readonly card: Card;
   readonly size?: 'mao' | 'mesa';
   readonly selected?: boolean;
+  /** Carta que acabou de chegar do monte. */
+  readonly fresh?: boolean;
   readonly onPress?: (cardId: string) => void;
 }
 
@@ -30,7 +32,7 @@ const Face = ({ card }: { readonly card: Card }) => {
 };
 
 /** Carta desenhada em CSS. Vira botão quando dá para tocar nela. */
-export const PlayingCard = ({ card, size = 'mao', selected = false, onPress }: PlayingCardProps) => {
+export const PlayingCard = ({ card, size = 'mao', selected = false, fresh = false, onPress }: PlayingCardProps) => {
   const red = isJoker(card) ? false : isRed(card.suit);
   const classes = [
     'carta',
@@ -38,6 +40,7 @@ export const PlayingCard = ({ card, size = 'mao', selected = false, onPress }: P
     red ? 'carta-vermelha' : 'carta-preta',
     isWildCard(card) ? 'carta-coringa' : '',
     selected ? 'carta-selecionada' : '',
+    fresh ? 'carta-nova' : '',
   ]
     .filter(Boolean)
     .join(' ');
@@ -54,10 +57,15 @@ export const PlayingCard = ({ card, size = 'mao', selected = false, onPress }: P
       type="button"
       className={classes}
       aria-pressed={selected}
-      aria-label={cardLabel(card)}
+      aria-label={fresh ? `${cardLabel(card)}, comprada agora` : cardLabel(card)}
       onClick={() => onPress(card.id)}
     >
       <Face card={card} />
+      {fresh ? (
+        <span className="carta-nova-etiqueta" aria-hidden="true">
+          nova
+        </span>
+      ) : null}
     </button>
   );
 };
