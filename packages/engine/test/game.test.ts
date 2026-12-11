@@ -105,3 +105,25 @@ describe('partidas completas entre bots', () => {
     }
   }
 });
+
+describe('monte acabou com morto na mesa', () => {
+  for (const variantId of ['buraco', 'tranca'] as const) {
+    it(`${variantId}: o morto que ninguém pegou vira o monte e a mão continua`, () => {
+      const start = newGame(variantId, 'duplas', 5);
+      const player = start.currentPlayer;
+      const result = applyAction({ ...start, stock: [], phase: 'comprar' }, player, { type: 'comprar' });
+      if (!result.ok) throw new Error(result.error);
+      expect(result.state.phase).toBe('jogar');
+      expect(result.state.mortos.filter((morto) => morto.length > 0)).toHaveLength(1);
+      expect(result.state.stock.length).toBeGreaterThanOrEqual(9);
+    });
+  }
+
+  it('tranca: sem morto na mesa, o monte acabar encerra a mão', () => {
+    const start = newGame('tranca', 'duplas', 5);
+    const player = start.currentPlayer;
+    const result = applyAction({ ...start, stock: [], mortos: [[], []], phase: 'comprar' }, player, { type: 'comprar' });
+    if (!result.ok) throw new Error(result.error);
+    expect(result.state.phase).not.toBe('jogar');
+  });
+});

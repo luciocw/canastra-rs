@@ -221,7 +221,8 @@ const drawFromStock = (state: GameState, player: number): ActionResult => {
   if (current.stock.length === 0) {
     const spareMorto = current.mortos.findIndex((morto, team) => morto.length > 0 && !current.teams[team]?.mortoTaken);
     const morto = current.mortos[spareMorto];
-    if (variantOf(current).id !== 'buraco' || spareMorto < 0 || !morto) {
+    // No buraco e na tranca, o morto que ninguém pegou vira o monte e a mão continua.
+    if (!variantOf(current).morto || spareMorto < 0 || !morto) {
       return { ok: true, state: endHand({ ...current, events: [...current.events, { type: 'monte-acabou' }] }, null) };
     }
     current = {
