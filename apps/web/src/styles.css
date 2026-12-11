@@ -23,7 +23,7 @@
   color-scheme: dark;
   font-family: var(--sans);
   color: var(--texto);
-  background: var(--feltro-fundo);
+  background: #0a0f0c;
   -webkit-tap-highlight-color: transparent;
 }
 
@@ -36,8 +36,7 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  background:
-    radial-gradient(120% 80% at 50% 0%, var(--feltro-claro) 0%, var(--feltro) 45%, var(--feltro-fundo) 100%) fixed;
+  background: radial-gradient(ellipse 70% 60% at 50% 38%, #26332c 0%, #141c17 55%, #0a0f0c 100%) fixed;
 }
 
 button {
@@ -372,7 +371,7 @@ button {
 
 .mesa {
   display: grid;
-  grid-template-rows: auto auto 1fr auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   width: min(100%, 720px);
   height: 100dvh;
   margin: 0 auto;
@@ -432,50 +431,125 @@ button {
   color: var(--latao-claro);
 }
 
-.assentos {
+/*
+ * A mesa: toalha verde de feltro com borda de madeira, os jogadores sentados
+ * em volta. No celular em pé ela é um retângulo de cantos bem redondos; com
+ * a tela deitada e no computador, oval.
+ */
+.mesa-sala {
+  position: relative;
+  display: grid;
+  min-height: 0;
+  padding: 16px 6px 18px;
+}
+
+.mesa-borda {
+  display: grid;
+  min-height: 0;
+  padding: 12px;
+  border-radius: 60px;
+  background: linear-gradient(160deg, #8a5a34 0%, #5b3920 45%, #3a2413 100%);
+  box-shadow: 0 20px 40px rgb(0 0 0 / 0.6), inset 0 2px 0 rgb(255 255 255 / 0.12), inset 0 -3px 6px rgb(0 0 0 / 0.4);
+}
+
+.mesa-feltro {
   display: flex;
-  gap: 8px;
-  margin: 0;
-  padding: 0 12px 8px;
-  list-style: none;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 26px 30px 30px;
+  border-radius: 48px;
+  background:
+    repeating-linear-gradient(45deg, rgb(255 255 255 / 0.018) 0 2px, transparent 2px 5px),
+    radial-gradient(ellipse 75% 55% at 50% 42%, #35765a 0%, #1f4c39 58%, #11291e 100%);
+  box-shadow: inset 0 0 36px rgb(0 0 0 / 0.55);
+  outline: 2px dashed rgb(255 255 255 / 0.13);
+  outline-offset: -9px;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+}
+
+/* Centraliza os jogos quando sobra toalha; quando falta, rola a partir do topo. */
+.mesa-feltro > :first-child {
+  margin-top: auto;
+}
+
+.mesa-feltro > :last-child {
+  margin-bottom: auto;
+}
+
+.mesa-feltro::-webkit-scrollbar {
+  display: none;
+}
+
+/* Os jogadores: fichas presas na borda da mesa. */
+.assentos {
+  display: contents;
 }
 
 .assento {
-  container: assento / inline-size;
+  position: absolute;
+  z-index: 2;
   display: flex;
-  flex: 1;
   align-items: baseline;
   gap: 6px;
-  min-width: 0;
-  padding: 5px 10px;
-  border: 1px solid rgb(236 241 230 / 0.15);
-  border-radius: 10px;
+  padding: 4px 12px;
+  border: 1px solid rgb(236 241 230 / 0.3);
+  border-radius: 999px;
+  background: #17241d;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.45);
   line-height: 1.2;
+  white-space: nowrap;
+  list-style: none;
+}
+
+.assento-topo {
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.assento-baixo {
+  bottom: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.assento-esquerda,
+.assento-direita {
+  top: 50%;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 5px 6px;
+  border-radius: 12px;
+  transform: translateY(-50%);
+}
+
+.assento-esquerda {
+  left: 0;
+}
+
+.assento-direita {
+  right: 0;
 }
 
 .assento-nome {
-  flex: none;
-  font-weight: 600;
-}
-
-/* A borda tracejada já marca a dupla; a palavra só aparece se couber inteira. */
-.assento-dupla {
-  color: var(--texto-fraco);
-  font-size: 0.72rem;
-  white-space: nowrap;
-}
-
-@container assento (max-width: 86px) {
-  .assento-dupla {
-    display: none;
-  }
-}
-
-.assento-cartas {
-  margin-left: auto;
-  color: var(--texto-fraco);
   font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.assento-dupla,
+.assento-cartas {
+  color: var(--texto-fraco);
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
+}
+
+.assento-vez {
+  color: var(--latao-claro);
+  font-size: 0.75rem;
 }
 
 .assento-parceiro {
@@ -483,17 +557,13 @@ button {
 }
 
 .assento-ativo {
-  border-color: var(--latao);
-  box-shadow: inset 0 0 0 1px var(--latao);
+  border: 2px solid var(--latao);
+  box-shadow: 0 0 0 3px rgb(201 162 74 / 0.25), 0 4px 10px rgb(0 0 0 / 0.45);
 }
 
-.mesa-feltro {
-  display: grid;
-  align-content: start;
-  gap: 14px;
-  overflow-y: auto;
-  padding: 4px 12px 12px;
-  overscroll-behavior: contain;
+/* Com fichas dos lados, a toalha guarda espaço para elas não cobrirem jogos. */
+.mesa-sala-duplas .mesa-feltro {
+  padding-inline: 34px;
 }
 
 .area {
@@ -659,8 +729,42 @@ button {
   display: flex;
   justify-content: center;
   gap: 28px;
-  padding: 10px 0;
-  border-block: 1px solid rgb(236 241 230 / 0.08);
+  padding: 6px 0;
+}
+
+.area-cabecalho {
+  flex-wrap: wrap;
+  justify-content: center;
+  row-gap: 2px;
+}
+
+.area-cabecalho .area-morto {
+  margin-left: 0;
+}
+
+.area-jogos {
+  justify-content: center;
+}
+
+.area-vazia {
+  text-align: center;
+}
+
+.area-nome {
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  font-size: 0.72rem;
+}
+
+/* O monte: verso vinho com filete dourado. */
+.pilha .carta-verso {
+  border: 2px solid var(--latao);
+  background: repeating-linear-gradient(45deg, #8a2a22 0 5px, #74221b 5px 10px);
+  box-shadow: 0 5px 10px rgb(0 0 0 / 0.4);
+}
+
+.pilha .lixo .carta {
+  box-shadow: 0 5px 10px rgb(0 0 0 / 0.4);
 }
 
 .pilha {
@@ -714,8 +818,6 @@ button {
   display: grid;
   gap: 8px;
   padding: 8px 12px calc(env(safe-area-inset-bottom) + 10px);
-  border-top: 1px solid rgb(236 241 230 / 0.1);
-  background: linear-gradient(to bottom, rgb(20 53 39 / 0.2), var(--feltro-fundo));
 }
 
 .status {
@@ -914,11 +1016,10 @@ button {
 
   .mesa {
     grid-template-columns: minmax(0, 1fr) minmax(300px, 44%);
-    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
     grid-template-areas:
       'topo base'
-      'assentos base'
-      'feltro base';
+      'sala base';
     width: 100%;
     padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   }
@@ -929,17 +1030,33 @@ button {
     padding-bottom: 4px;
   }
 
-  .assentos {
-    grid-area: assentos;
-    padding-bottom: 4px;
+  .mesa-sala {
+    grid-area: sala;
+    padding: 12px 6px 14px;
   }
 
-  .assento {
-    padding: 3px 8px;
+  /* Oval de pontas largas: na tela baixa, um oval perfeito cortaria os jogos dos lados. */
+  .mesa-borda {
+    padding: 12px;
+    border-radius: 130px / 50%;
   }
 
   .mesa-feltro {
-    grid-area: feltro;
+    border-radius: 118px / 50%;
+  }
+
+  .mesa-feltro,
+  .mesa-sala-duplas .mesa-feltro {
+    padding: 22px 9% 26px;
+  }
+
+  .assento {
+    padding: 2px 9px;
+  }
+
+  .assento-esquerda,
+  .assento-direita {
+    padding: 4px 6px;
   }
 
   .mesa-base {
@@ -1062,38 +1179,77 @@ button {
   }
 
   .mesa-topo,
-  .assentos,
   .mesa-base {
     padding-right: 24px;
     padding-left: 24px;
   }
 
-  .mesa-feltro {
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
-    grid-auto-flow: dense;
-    align-items: start;
-    gap: 16px 28px;
-    padding: 8px 24px 16px;
+  .mesa-sala {
+    padding: 22px 64px 24px;
   }
 
-  .mesa-feltro > .area {
-    grid-column: 1;
+  /* Embaixo: o recado à esquerda, a mão no meio e os botões à direita. */
+  .mesa-base {
+    grid-template-columns: minmax(200px, 1fr) minmax(0, 860px) minmax(200px, 1fr);
+    align-items: center;
+    gap: 8px 28px;
   }
 
-  .mesa-feltro > .area-nossa,
-  .mesa-feltro > .separados {
-    grid-column: 3;
-  }
-
-  .mesa-feltro > .centro {
-    grid-column: 2;
-    grid-row: 1 / span 3;
+  .mesa-base > .mao-cabecalho {
     flex-direction: column;
-    align-self: start;
-    position: sticky;
-    top: 0;
-    padding: 8px 0;
-    border: 0;
+    gap: 6px;
+  }
+
+  .mesa-base > .mao-cabecalho .mao-ferramentas {
+    justify-items: start;
+  }
+
+  .mesa-base > .acoes {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .mesa-base > .acoes .botao {
+    flex: none;
+  }
+
+  .mesa-borda,
+  .mesa-feltro {
+    border-radius: 50%;
+  }
+
+  .mesa-borda {
+    padding: 22px;
+    box-shadow: 0 34px 70px rgb(0 0 0 / 0.65), inset 0 2px 0 rgb(255 255 255 / 0.12), inset 0 -4px 8px rgb(0 0 0 / 0.4);
+  }
+
+  .mesa-feltro,
+  .mesa-sala-duplas .mesa-feltro {
+    gap: 16px;
+    padding: 44px 14% 48px;
+    box-shadow: inset 0 0 50px rgb(0 0 0 / 0.55);
+    outline-offset: -12px;
+  }
+
+  .assento {
+    padding: 6px 16px;
+  }
+
+  .assento-nome {
+    font-size: 1rem;
+  }
+
+  .assento-esquerda,
+  .assento-direita {
+    padding: 8px 12px;
+  }
+
+  .assento-esquerda {
+    left: 6px;
+  }
+
+  .assento-direita {
+    right: 6px;
   }
 
   .carta-mesa .carta-canto {

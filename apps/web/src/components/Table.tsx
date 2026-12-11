@@ -82,16 +82,20 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
         </button>
       </header>
 
-      <Seats game={game} />
-
-      <main className="mesa-feltro">
-        {otherTeams.map((team) => (
-          <TeamArea key={team} game={game} team={team} state={state} dispatch={dispatch} />
-        ))}
-        <Center game={game} />
-        <TeamArea game={game} team={ourTeam} state={state} dispatch={dispatch} />
-        <StagingTray state={state} dispatch={dispatch} />
-      </main>
+      <div className={`mesa-sala mesa-sala-${game.mode}`}>
+        {/* A toalha verde com a borda de madeira; os jogadores sentam em volta. */}
+        <div className="mesa-borda">
+          <main className="mesa-feltro">
+            {otherTeams.map((team) => (
+              <TeamArea key={team} game={game} team={team} state={state} dispatch={dispatch} />
+            ))}
+            <Center game={game} />
+            <TeamArea game={game} team={ourTeam} state={state} dispatch={dispatch} />
+            <StagingTray state={state} dispatch={dispatch} />
+          </main>
+        </div>
+        <Seats game={game} />
+      </div>
 
       <footer className="mesa-base">
         <div className="mao-cabecalho">
@@ -193,23 +197,47 @@ const Scoreboard = ({ game }: { readonly game: GameState }) => (
   </div>
 );
 
+/**
+ * Lugar de cada jogador em volta da mesa, no sentido em que a vez anda:
+ * você embaixo, quem joga depois à esquerda, a dupla em frente e o último à
+ * direita. No mano a mano o adversário senta em frente.
+ */
+const seatPlace = (game: GameState, seat: number): string => {
+  if (seat === HUMAN_SEAT) return 'baixo';
+  if (game.mode === 'individual') return 'topo';
+  return ['baixo', 'esquerda', 'topo', 'direita'][(seat - HUMAN_SEAT + 4) % 4] ?? 'topo';
+};
+
 const Seats = ({ game }: { readonly game: GameState }) => (
   <ul className="assentos">
     {game.players.map((player, seat) => {
-      if (seat === HUMAN_SEAT) return null;
-      const partner = game.mode === 'duplas' && teamOf(game, seat) === teamOf(game, HUMAN_SEAT);
+      const you = seat === HUMAN_SEAT;
+      const partner = !you && game.mode === 'duplas' && teamOf(game, seat) === teamOf(game, HUMAN_SEAT);
       const active = game.currentPlayer === seat && (game.phase === 'comprar' || game.phase === 'jogar');
+      const count = `${player.hand.length} ${player.hand.length === 1 ? 'carta' : 'cartas'}`;
       return (
         <li
           key={seat}
-          className={`assento${active ? ' assento-ativo' : ''}${partner ? ' assento-parceiro' : ''}`}
-          aria-label={`${player.name}${partner ? ', sua dupla' : ''}, ${player.hand.length} ${player.hand.length === 1 ? 'carta' : 'cartas'}`}
+          className={`assento assento-${seatPlace(game, seat)}${active ? ' assento-ativo' : ''}${partner ? ' assento-parceiro' : ''}`}
+          aria-label={you ? `Você${active ? ', sua vez' : ''}` : `${player.name}${partner ? ', sua dupla' : ''}, ${count}`}
         >
           <span className="assento-nome">{player.name}</span>
-          {partner ? <span className="assento-dupla" aria-hidden="true">dupla</span> : null}
-          <span className="assento-cartas" aria-hidden="true">
-            {player.hand.length}
-          </span>
+          {partner ? (
+            <span className="assento-dupla" aria-hidden="true">
+              dupla
+            </span>
+          ) : null}
+          {you ? (
+            active ? (
+              <span className="assento-vez" aria-hidden="true">
+                sua vez
+              </span>
+            ) : null
+          ) : (
+            <span className="assento-cartas" aria-hidden="true">
+              {player.hand.length}
+            </span>
+          )}
         </li>
       );
     })}
