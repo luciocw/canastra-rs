@@ -1,7 +1,7 @@
 import type { GameState } from '@canastra/engine';
 import { useEffect, useRef } from 'react';
 import { describeTurns } from '../labels.js';
-import { BOT_SPEEDS, type BotSpeed } from '../storage.js';
+import { BOT_SPEEDS, MELD_LAYOUTS, type BotSpeed, type MeldLayout } from '../storage.js';
 
 interface HistorySheetProps {
   readonly game: GameState;
@@ -9,12 +9,19 @@ interface HistorySheetProps {
   readonly onClose: () => void;
   readonly speed: BotSpeed;
   readonly onSpeed: (speed: BotSpeed) => void;
+  readonly layout: MeldLayout;
+  readonly onLayout: (layout: MeldLayout) => void;
 }
+
+const LAYOUT_LABEL: Readonly<Record<MeldLayout, string>> = { leque: 'Lado a lado', empilhado: 'Empilhados' };
 
 const SPEED_LABEL: Readonly<Record<BotSpeed, string>> = { normal: 'Normal', rapida: 'Rápida', lenta: 'Lenta' };
 
-/** O que cada um fez na mão, da vez mais nova para a mais antiga, e a velocidade dos bots. */
-export const HistorySheet = ({ game, open, onClose, speed, onSpeed }: HistorySheetProps) => {
+/**
+ * O que cada um fez na mão, da vez mais nova para a mais antiga, e os ajustes
+ * da mesa: velocidade dos bots e jeito de mostrar os jogos.
+ */
+export const HistorySheet = ({ game, open, onClose, speed, onSpeed, layout, onLayout }: HistorySheetProps) => {
   const dialog = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
@@ -48,6 +55,21 @@ export const HistorySheet = ({ game, open, onClose, speed, onSpeed }: HistoryShe
               onChange={() => onSpeed(option)}
             />
             {SPEED_LABEL[option]}
+          </label>
+        ))}
+      </fieldset>
+      <fieldset className="velocidade">
+        <legend className="velocidade-titulo">Jogos na mesa</legend>
+        {MELD_LAYOUTS.map((option) => (
+          <label key={option} className={`velocidade-opcao${option === layout ? ' velocidade-escolhida' : ''}`}>
+            <input
+              type="radio"
+              name="jogos"
+              value={option}
+              checked={option === layout}
+              onChange={() => onLayout(option)}
+            />
+            {LAYOUT_LABEL[option]}
           </label>
         ))}
       </fieldset>

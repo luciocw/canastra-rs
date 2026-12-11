@@ -34,7 +34,7 @@ describe('registro das jogadas', () => {
         await vi.advanceTimersByTimeAsync(700);
       });
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Ver as jogadas da mão' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver as jogadas e os ajustes da mesa' }));
     const items = [...document.querySelectorAll('.jogadas li')].map((item) => item.textContent ?? '');
     expect(items.some((text) => text.startsWith('Rui'))).toBe(true);
     expect(items.some((text) => /^Você comprou do monte e descartou .+\.$/.test(text))).toBe(true);
@@ -44,7 +44,7 @@ describe('registro das jogadas', () => {
   it('guarda a velocidade dos bots escolhida', () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: 'Começar a partida' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Ver as jogadas da mão' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ver as jogadas e os ajustes da mesa' }));
     fireEvent.click(screen.getByRole('radio', { name: 'Rápida' }));
     expect(localStorage.getItem('canastra-rs:velocidade')).toBe('rapida');
   });

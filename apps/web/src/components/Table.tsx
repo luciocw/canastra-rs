@@ -17,9 +17,12 @@ import {
   levelFor,
   loadBotSpeed,
   loadDifficulty,
+  loadMeldLayout,
   recordHand,
   saveBotSpeed,
+  saveMeldLayout,
   type BotSpeed,
+  type MeldLayout,
 } from '../storage.js';
 import { freshCards, stagedIds, useTable, type TableCommand, type TableState } from '../useTable.js';
 import { Hand } from './Hand.js';
@@ -40,6 +43,7 @@ type SortOrder = 'naipe' | 'valor';
 export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
   const [speed, setSpeed] = useState<BotSpeed>(loadBotSpeed);
   const [difficulty] = useState(loadDifficulty);
+  const [layout, setLayout] = useState<MeldLayout>(loadMeldLayout);
   const [level, setLevel] = useState(() => levelFor(difficulty, initial.variantId));
   const { state, dispatch } = useTable(initial, BOT_DELAY_MS[speed], level);
   useHandResults(state.game, (won) => {
@@ -57,7 +61,7 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
   const otherTeams = game.teams.map((_, index) => index).filter((index) => index !== ourTeam);
 
   return (
-    <div className="mesa">
+    <div className={`mesa mesa-jogos-${layout}`}>
       <header className="mesa-topo">
         <button type="button" className="botao-icone" onClick={onLeave} aria-label="Voltar ao início">
           ‹
@@ -73,7 +77,7 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
           type="button"
           className="botao-icone"
           onClick={() => setHistoryOpen(true)}
-          aria-label="Ver as jogadas da mão"
+          aria-label="Ver as jogadas e os ajustes da mesa"
         >
           ≡
         </button>
@@ -139,6 +143,11 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
         onSpeed={(next) => {
           saveBotSpeed(next);
           setSpeed(next);
+        }}
+        layout={layout}
+        onLayout={(next) => {
+          saveMeldLayout(next);
+          setLayout(next);
         }}
       />
     </div>

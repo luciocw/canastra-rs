@@ -1215,9 +1215,16 @@ button {
     flex: none;
   }
 
-  .mesa-borda,
+  /*
+   * Oval de pontas largas: a faixa do meio é reta, e fileiras compridas de
+   * jogos não caem fora da curva.
+   */
+  .mesa-borda {
+    border-radius: 260px / 50%;
+  }
+
   .mesa-feltro {
-    border-radius: 50%;
+    border-radius: 238px / 50%;
   }
 
   .mesa-borda {
@@ -1227,8 +1234,8 @@ button {
 
   .mesa-feltro,
   .mesa-sala-duplas .mesa-feltro {
-    gap: 16px;
-    padding: 44px 14% 48px;
+    gap: 12px;
+    padding: 30px 9% 34px;
     box-shadow: inset 0 0 50px rgb(0 0 0 / 0.55);
     outline-offset: -12px;
   }
@@ -1266,8 +1273,8 @@ button {
   }
 
   .pilha .carta-mesa {
-    width: 64px;
-    height: 90px;
+    width: 56px;
+    height: 80px;
   }
 
   .pilha .carta-mesa .carta-canto {
@@ -1391,4 +1398,153 @@ button {
   margin: 8px 0 0;
   color: var(--texto-fraco);
   font-size: 0.85rem;
+}
+
+/*
+ * Jogos empilhados: as cartas de cada jogo ficam em coluna, como muita gente
+ * arruma na mesa, deixando à mostra só a faixa de cima com valor e naipe.
+ */
+.mesa-jogos-empilhado {
+  --faixa: 15px;
+}
+
+.mesa-jogos-empilhado .jogo {
+  justify-items: center;
+  padding: 5px 6px 4px;
+}
+
+.mesa-jogos-empilhado .jogo-cartas {
+  flex-direction: column;
+}
+
+.mesa-jogos-empilhado .jogo-cartas .carta + .carta,
+.mesa-jogos-empilhado .jogo-cartas .carta-pendente {
+  margin-top: calc(var(--faixa) - var(--mini-a));
+  margin-left: 0;
+}
+
+.mesa-jogos-empilhado .jogo-cartas .carta {
+  box-shadow: 0 -1px 3px rgb(0 0 0 / 0.22);
+}
+
+.mesa-jogos-empilhado .jogo-cartas .carta-canto {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 1px;
+}
+
+.mesa-jogos-empilhado .jogo-rodape {
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mesa-jogos-empilhado .area-jogos {
+  align-items: flex-start;
+}
+
+@media (min-width: 1024px) and (min-height: 640px) {
+  .mesa-jogos-empilhado {
+    --faixa: 19px;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 640px) and (max-height: 799px) {
+  .mesa-jogos-empilhado {
+    --faixa: 16px;
+  }
+
+  .mesa-jogos-empilhado .jogo-cartas .carta-canto {
+    font-size: 14px;
+  }
+}
+
+/*
+ * Mesa lado a lado: jogos deles à esquerda, monte e lixo no meio, os nossos à
+ * direita. Vale no computador com os jogos empilhados e, em telas de notebook,
+ * também com os jogos em leque, porque não cabem em cima e embaixo.
+ */
+@media (min-width: 1024px) and (min-height: 640px) {
+  .mesa-jogos-empilhado .mesa-feltro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-content: safe center;
+    align-items: center;
+    gap: 12px 28px;
+  }
+
+  .mesa-jogos-empilhado .mesa-feltro > * {
+    margin: 0;
+  }
+
+  .mesa-jogos-empilhado .mesa-feltro > .area {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .mesa-jogos-empilhado .mesa-feltro > .centro {
+    grid-row: 1;
+    grid-column: 2;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .mesa-jogos-empilhado .mesa-feltro > .area-nossa {
+    grid-column: 3;
+  }
+
+  .mesa-jogos-empilhado .mesa-feltro > .separados {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 640px) and (max-height: 899px) {
+  .mesa-jogos-leque .mesa-feltro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-content: safe center;
+    align-items: center;
+    gap: 12px 28px;
+  }
+
+  .mesa-jogos-leque .mesa-feltro > * {
+    margin: 0;
+  }
+
+  .mesa-jogos-leque .mesa-feltro > .area {
+    grid-row: 1;
+    grid-column: 1;
+  }
+
+  .mesa-jogos-leque .mesa-feltro > .centro {
+    grid-row: 1;
+    grid-column: 2;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .mesa-jogos-leque .mesa-feltro > .area-nossa {
+    grid-column: 3;
+  }
+
+  .mesa-jogos-leque .mesa-feltro > .separados {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}
+
+/* Se ainda assim faltar espaço, a toalha rola, com uma barra discreta. */
+.mesa-feltro {
+  scrollbar-width: thin;
+  scrollbar-color: rgb(236 241 230 / 0.25) transparent;
+}
+
+.mesa-feltro::-webkit-scrollbar {
+  display: block;
+  width: 6px;
+}
+
+.mesa-feltro::-webkit-scrollbar-thumb {
+  border-radius: 3px;
+  background: rgb(236 241 230 / 0.25);
 }
