@@ -822,6 +822,12 @@ button {
 }
 
 /* Botão de começar preso no pé da tela inicial */
+
+/* Ao rolar até um item (teclado, toque perto da borda), ele para acima do botão preso. */
+:root:has(.inicio-comecar) {
+  scroll-padding-bottom: 104px;
+}
+
 .inicio-comecar {
   position: sticky;
   bottom: 0;
