@@ -400,8 +400,11 @@ button {
 }
 
 .mesa-mao {
+  overflow: hidden;
   color: var(--texto-fraco);
   font-size: 0.8rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .placar {
@@ -818,5 +821,88 @@ button {
 @media (prefers-reduced-motion: reduce) {
   .mao .carta {
     transition: none;
+  }
+}
+
+/* Registro das jogadas */
+
+.pilha-autor {
+  margin-top: -4px;
+  color: var(--texto-fraco);
+  font-size: 0.7rem;
+}
+
+/* Jogo que acabou de aparecer ou crescer: brilha por um instante. */
+.jogo-mudou {
+  animation: jogo-mudou 1.4s ease-out;
+}
+
+@keyframes jogo-mudou {
+  from {
+    border-color: var(--latao-claro);
+    box-shadow: 0 0 0 2px var(--latao-claro);
+  }
+}
+
+.velocidade {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.velocidade-titulo {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--texto-fraco);
+  font-size: 0.85rem;
+}
+
+.velocidade-opcao {
+  position: relative;
+  padding: 7px 12px;
+  border: 1px solid rgb(236 241 230 / 0.25);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.velocidade-opcao input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.velocidade-opcao:has(input:focus-visible) {
+  outline: 3px solid var(--latao-claro);
+  outline-offset: 2px;
+}
+
+.velocidade-escolhida {
+  border-color: var(--latao);
+  color: var(--latao-claro);
+}
+
+.jogadas {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  line-height: 1.4;
+}
+
+.jogadas li {
+  padding: 6px 0;
+  border-bottom: 1px solid rgb(236 241 230 / 0.08);
+}
+
+.jogadas li:first-child {
+  color: var(--marfim);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jogo-mudou {
+    animation: none;
   }
 }

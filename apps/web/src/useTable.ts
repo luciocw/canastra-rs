@@ -167,8 +167,6 @@ const reduce = (state: TableState, command: TableCommand): TableState => {
   }
 };
 
-const BOT_DELAY_MS = 650;
-
 export const isBotTurn = (game: GameState): boolean =>
   (game.phase === 'comprar' || game.phase === 'jogar') && game.players[game.currentPlayer]?.isBot === true;
 
@@ -177,7 +175,7 @@ export interface TableController {
   readonly dispatch: (command: TableCommand) => void;
 }
 
-export const useTable = (initial: GameState): TableController => {
+export const useTable = (initial: GameState, botDelayMs = 650): TableController => {
   const [state, dispatch] = useReducer(reduce, initial, (game) => fresh(game, null));
 
   useEffect(() => {
@@ -186,9 +184,9 @@ export const useTable = (initial: GameState): TableController => {
 
   useEffect(() => {
     if (!isBotTurn(state.game)) return undefined;
-    const timer = window.setTimeout(() => dispatch({ type: 'vez-do-bot' }), BOT_DELAY_MS);
+    const timer = window.setTimeout(() => dispatch({ type: 'vez-do-bot' }), botDelayMs);
     return () => window.clearTimeout(timer);
-  }, [state.game]);
+  }, [state.game, botDelayMs]);
 
   return { state, dispatch };
 };

@@ -27,11 +27,19 @@ export const MeldView = ({ meld, variant, pending = 0, onPress }: MeldViewProps)
       </span>
     </>
   );
-  if (!onPress) return <div className="jogo">{content}</div>;
+  // A chave muda quando o jogo cresce: o elemento é recriado e a animação de destaque roda de novo.
+  const grew = `${meld.id}-${meld.cards.length}`;
+  if (!onPress)
+    return (
+      <div key={grew} className="jogo jogo-mudou">
+        {content}
+      </div>
+    );
   return (
     <button
+      key={grew}
       type="button"
-      className={`jogo jogo-tocavel${pending > 0 ? ' jogo-com-pendente' : ''}`}
+      className={`jogo jogo-mudou jogo-tocavel${pending > 0 ? ' jogo-com-pendente' : ''}`}
       onClick={() => onPress(meld.id)}
       aria-label={`Jogo de ${meld.cards.length} cartas${canastra ? `, canastra ${CANASTRA_LABEL[canastra].toLowerCase()}` : ''}. Toque para juntar as cartas escolhidas.`}
     >
