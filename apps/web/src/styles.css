@@ -684,9 +684,18 @@ button {
  */
 .mao {
   display: grid;
-  justify-content: center;
   padding-top: 14px;
   min-height: calc(var(--carta-a) + 14px);
+}
+
+.mao-fileira {
+  display: grid;
+  justify-content: center;
+}
+
+/* A fileira de baixo cobre a metade de baixo da de cima: o canto com o valor fica à mostra. */
+.mao-fileira + .mao-fileira {
+  margin-top: calc(var(--carta-a) * -0.52);
 }
 
 .mao .carta {
