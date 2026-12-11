@@ -81,3 +81,12 @@ export const scoreHand = (state: GameState, wentOut: number | null): HandResult 
   });
   return { handNumber: state.handNumber, wentOut, teams };
 };
+
+/**
+ * Pontos que cada time já garantiu na mesa durante a mão: cartas baixadas,
+ * bônus das canastras e 3 vermelhos, contados com as mesmas regras do fim da
+ * mão. Ficam de fora as cartas na mão, a batida e o morto, que só se definem
+ * no fechamento; por isso o número é parcial.
+ */
+export const tablePoints = (state: GameState): number[] =>
+  scoreHand(state, null).teams.map((team) => team.meldPoints + team.canastraBonus + team.redThrees);

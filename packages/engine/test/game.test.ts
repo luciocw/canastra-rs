@@ -14,6 +14,8 @@ import {
   type VariantId,
   type BotLevel,
   BOT_LEVELS,
+  scoreHand,
+  tablePoints,
 } from '../src/index.js';
 
 const playOut = (
@@ -141,5 +143,24 @@ describe('níveis dos bots', () => {
       const { state } = playOut(newGame(variantId, 'duplas', 7), 100000, (player) => (player % 2 === 1 ? level : 'medio'));
       expect(state.phase).toBe('fim-de-jogo');
     }
+  });
+});
+
+describe('placar parcial', () => {
+  it('soma cartas baixadas, bônus de canastra e 3 vermelhos, sem as cartas da mão', () => {
+    const state = newGame('buraco', 'duplas', 1);
+    const ranks = [4, 5, 6, 7, 8, 9, 10] as const;
+    const canastra: Card[] = ranks.map((rank, index) => ({ id: `c${index}`, kind: 'natural', rank, suit: 'copas' }));
+    const withMelds: GameState = {
+      ...state,
+      teams: state.teams.map((team, index) =>
+        index === 0 ? { ...team, melds: [{ id: 'm1', cards: canastra }] } : team,
+      ),
+    };
+    const [ours, theirs] = tablePoints(withMelds);
+    const full = scoreHand(withMelds, null).teams[0];
+    expect(ours).toBe((full?.meldPoints ?? 0) + (full?.canastraBonus ?? 0) + (full?.redThrees ?? 0));
+    expect(full?.canastraBonus).toBeGreaterThan(0);
+    expect(theirs).toBe(0);
   });
 });
