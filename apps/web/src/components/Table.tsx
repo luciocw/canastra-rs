@@ -62,16 +62,19 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
       </main>
 
       <footer className="mesa-base">
-        <StatusLine state={state} />
         <div className="mao-cabecalho">
-          <span>Sua mão · {handCards(state).length}</span>
-          <button
-            type="button"
-            className="botao-texto"
-            onClick={() => setOrder(order === 'naipe' ? 'valor' : 'naipe')}
-          >
-            Ordenar por {order === 'naipe' ? 'valor' : 'naipe'}
-          </button>
+          <StatusLine state={state} />
+          <div className="mao-ferramentas">
+            <span>{handCards(state).length} na mão</span>
+            <button
+              type="button"
+              className="botao-texto"
+              onClick={() => setOrder(order === 'naipe' ? 'valor' : 'naipe')}
+              aria-label={`Ordenar por ${order === 'naipe' ? 'valor' : 'naipe'}`}
+            >
+              Por {order === 'naipe' ? 'valor' : 'naipe'}
+            </button>
+          </div>
         </div>
         <Hand
           cards={order === 'naipe' ? sortBySuit(handCards(state)) : sortByRank(handCards(state))}
@@ -118,11 +121,15 @@ const Seats = ({ game }: { readonly game: GameState }) => (
       const partner = game.mode === 'duplas' && teamOf(game, seat) === teamOf(game, HUMAN_SEAT);
       const active = game.currentPlayer === seat && (game.phase === 'comprar' || game.phase === 'jogar');
       return (
-        <li key={seat} className={`assento${active ? ' assento-ativo' : ''}${partner ? ' assento-parceiro' : ''}`}>
+        <li
+          key={seat}
+          className={`assento${active ? ' assento-ativo' : ''}${partner ? ' assento-parceiro' : ''}`}
+          aria-label={`${player.name}${partner ? ', sua dupla' : ''}, ${player.hand.length} ${player.hand.length === 1 ? 'carta' : 'cartas'}`}
+        >
           <span className="assento-nome">{player.name}</span>
-          <span className="assento-info">
-            {partner ? 'sua dupla · ' : ''}
-            {player.hand.length} {player.hand.length === 1 ? 'carta' : 'cartas'}
+          {partner ? <span className="assento-dupla" aria-hidden="true">dupla</span> : null}
+          <span className="assento-cartas" aria-hidden="true">
+            {player.hand.length}
           </span>
         </li>
       );
@@ -247,11 +254,11 @@ const StatusLine = ({ state }: { readonly state: TableState }) => {
     if (game.phase === 'comprar') {
       const blocked = pileBlockReason(game);
       if (blocked) return `Sua vez: compre do monte. ${blocked}`;
-      return 'Sua vez: compre do monte, ou escolha as cartas que formam jogo com o lixo e pegue o lixo.';
+      return 'Sua vez: compre do monte ou pegue o lixo.';
     }
-    if (selected.length === 0) return 'Escolha cartas para baixar, ou uma carta para descartar.';
-    if (selected.length === 1) return 'Descarte essa carta ou toque num jogo seu para juntar.';
-    return 'Separe as cartas como jogo novo, ou toque num jogo seu para juntar.';
+    if (selected.length === 0) return 'Escolha cartas para baixar ou uma para descartar.';
+    if (selected.length === 1) return 'Descarte essa carta ou toque num jogo seu.';
+    return 'Separe como jogo novo ou toque num jogo seu.';
   };
   const showNotice = notice && (notice.tone === 'erro' || game.currentPlayer !== HUMAN_SEAT);
   return (
