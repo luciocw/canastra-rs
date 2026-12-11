@@ -9,10 +9,12 @@ import {
   type GameState,
 } from '@canastra/engine';
 import { useState } from 'react';
-import { HUMAN_SEAT, teamName } from '../labels.js';
+import { discardedBy, HUMAN_SEAT, teamName } from '../labels.js';
+import { BOT_DELAY_MS, loadBotSpeed, saveBotSpeed, type BotSpeed } from '../storage.js';
 import { stagedIds, useTable, type TableCommand, type TableState } from '../useTable.js';
 import { Hand } from './Hand.js';
 import { HandSummary } from './HandSummary.js';
+import { HistorySheet } from './HistorySheet.js';
 import { MeldView } from './MeldView.js';
 import { CardBack, PlayingCard } from './PlayingCard.js';
 import { RulesSheet } from './RulesSheet.js';
@@ -26,9 +28,11 @@ interface TableProps {
 type SortOrder = 'naipe' | 'valor';
 
 export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
-  const { state, dispatch } = useTable(initial);
+  const [speed, setSpeed] = useState<BotSpeed>(loadBotSpeed);
+  const { state, dispatch } = useTable(initial, BOT_DELAY_MS[speed]);
   const [order, setOrder] = useState<SortOrder>('naipe');
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
   const { game } = state;
   const variant = variantOf(game);
   const ourTeam = teamOf(game, HUMAN_SEAT);
@@ -45,6 +49,14 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
           <span className="mesa-mao">Mão {game.handNumber} · até {variant.target.toLocaleString('pt-BR')}</span>
         </div>
         <Scoreboard game={game} />
+        <button
+          type="button"
+          className="botao-icone"
+          onClick={() => setHistoryOpen(true)}
+          aria-label="Ver as jogadas da mão"
+        >
+          ≡
+        </button>
         <button type="button" className="botao-icone" onClick={() => setRulesOpen(true)} aria-label="Ver as regras">
           ?
         </button>
@@ -93,6 +105,16 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
         />
       ) : null}
       <RulesSheet variant={variant} open={rulesOpen} onClose={() => setRulesOpen(false)} />
+      <HistorySheet
+        game={game}
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        speed={speed}
+        onSpeed={(next) => {
+          saveBotSpeed(next);
+          setSpeed(next);
+        }}
+      />
     </div>
   );
 };
@@ -186,6 +208,7 @@ const TeamArea = ({ game, team, state, dispatch }: AreaProps & { readonly game: 
 const Center = ({ game }: { readonly game: GameState }) => {
   const top = topOfDiscard(game);
   const blocked = top ? pileBlockReason(game) : null;
+  const from = discardedBy(game);
   return (
     <section className="centro" aria-label="Monte e lixo">
       <div className="pilha">
@@ -202,6 +225,7 @@ const Center = ({ game }: { readonly game: GameState }) => {
           <span className="carta carta-mesa carta-vazia" aria-label="Lixo vazio" />
         )}
         <span className="pilha-nome">{blocked ? 'Trancado' : 'Lixo'}</span>
+        {from ? <span className="pilha-autor">de {from}</span> : null}
       </div>
     </section>
   );
