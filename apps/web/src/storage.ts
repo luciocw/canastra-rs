@@ -188,3 +188,28 @@ export const levelFor = (difficulty: Difficulty, variantId: VariantId): BotLevel
   difficulty === 'auto' ? loadRecord(variantId).level : difficulty;
 
 export const LEVEL_NAMES: Readonly<Record<BotLevel, string>> = { facil: 'fácil', medio: 'médio', dificil: 'difícil' };
+
+/** Como os jogos baixados aparecem: cartas lado a lado (leque) ou empilhadas em coluna. */
+export const MELD_LAYOUTS = ['leque', 'empilhado'] as const;
+export type MeldLayout = (typeof MELD_LAYOUTS)[number];
+
+const LAYOUT_KEY = 'canastra-rs:jogos';
+
+const isMeldLayout = (value: unknown): value is MeldLayout => MELD_LAYOUTS.some((layout) => layout === value);
+
+export const loadMeldLayout = (): MeldLayout => {
+  try {
+    const value = localStorage.getItem(LAYOUT_KEY);
+    return isMeldLayout(value) ? value : 'leque';
+  } catch {
+    return 'leque';
+  }
+};
+
+export const saveMeldLayout = (layout: MeldLayout): void => {
+  try {
+    localStorage.setItem(LAYOUT_KEY, layout);
+  } catch {
+    // Sem espaço ou modo privado: a escolha só não fica salva.
+  }
+};
