@@ -754,6 +754,8 @@ button {
 
 .painel-acoes {
   display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
   margin-top: 16px;
 }
 
@@ -819,4 +821,13 @@ button {
   .mao .carta {
     transition: none;
   }
+}
+
+/* Detalhe das canastras no placar da mão */
+.resumo-detalhe {
+  display: block;
+  color: var(--texto-fraco);
+  font-size: 0.75rem;
+  font-weight: 400;
+  white-space: normal;
 }

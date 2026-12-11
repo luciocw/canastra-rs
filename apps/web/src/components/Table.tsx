@@ -29,6 +29,8 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
   const { state, dispatch } = useTable(initial);
   const [order, setOrder] = useState<SortOrder>('naipe');
   const [rulesOpen, setRulesOpen] = useState(false);
+  // Mão cujo placar a pessoa fechou para olhar a mesa; o placar volta na mão seguinte.
+  const [tableViewHand, setTableViewHand] = useState<number | null>(null);
   const { game } = state;
   const variant = variantOf(game);
   const ourTeam = teamOf(game, HUMAN_SEAT);
@@ -79,14 +81,15 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
           onToggle={(cardId) => dispatch({ type: 'alternar', cardId })}
           disabled={game.phase === 'fim-da-mao' || game.phase === 'fim-de-jogo'}
         />
-        <ActionBar state={state} dispatch={dispatch} />
+        <ActionBar state={state} dispatch={dispatch} onShowSummary={() => setTableViewHand(null)} />
       </footer>
 
-      {game.phase === 'fim-da-mao' || game.phase === 'fim-de-jogo' ? (
+      {(game.phase === 'fim-da-mao' || game.phase === 'fim-de-jogo') && tableViewHand !== game.handNumber ? (
         <HandSummary
           game={game}
           onNextHand={() => dispatch({ type: 'proxima-mao' })}
           onNewGame={onNewGame}
+          onShowTable={() => setTableViewHand(game.handNumber)}
         />
       ) : null}
       <RulesSheet variant={variant} open={rulesOpen} onClose={() => setRulesOpen(false)} />
@@ -261,10 +264,19 @@ const StatusLine = ({ state }: { readonly state: TableState }) => {
   );
 };
 
-const ActionBar = ({ state, dispatch }: AreaProps) => {
+const ActionBar = ({ state, dispatch, onShowSummary }: AreaProps & { readonly onShowSummary: () => void }) => {
   const { game, selected } = state;
   const myTurn = game.currentPlayer === HUMAN_SEAT && (game.phase === 'comprar' || game.phase === 'jogar');
   const staged = stagedIds(state.staged).length > 0;
+  if (game.phase === 'fim-da-mao' || game.phase === 'fim-de-jogo') {
+    return (
+      <div className="acoes">
+        <button type="button" className="botao botao-principal" onClick={onShowSummary}>
+          Ver o placar
+        </button>
+      </div>
+    );
+  }
   if (!myTurn) {
     return (
       <div className="acoes">
