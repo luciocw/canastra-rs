@@ -26,6 +26,11 @@ export interface TableState {
   readonly selected: readonly string[];
   readonly staged: Staged;
   readonly notice: Notice | null;
+  /**
+   * Jogos da mesa onde a carta do lixo pode entrar, esperando a pessoa
+   * tocar num deles. Fica vazio quando não há escolha pendente.
+   */
+  readonly pileTargets: readonly string[];
 }
 
 export type TableCommand =
@@ -36,6 +41,7 @@ export type TableCommand =
   | { readonly type: 'desfazer-separados' }
   | { readonly type: 'comprar' }
   | { readonly type: 'pegar-lixo' }
+  | { readonly type: 'lixo-em'; readonly meldId: string }
   | { readonly type: 'baixar' }
   | { readonly type: 'descartar' }
   | { readonly type: 'vez-do-bot' }
@@ -55,6 +61,7 @@ const fresh = (game: GameState, notice: Notice | null): TableState => ({
   selected: [],
   staged: EMPTY_STAGED,
   notice,
+  pileTargets: [],
 });
 
 /** Aplica a jogada da pessoa e limpa a seleção quando dá certo. */
@@ -79,16 +86,34 @@ const pickUp = (state: TableState): TableState => {
   }
   const variant = variantOf(game);
   const team = game.teams[teamOf(game, HUMAN_SEAT)];
-  if (variant.pickup.ontoExistingMeld && team) {
-    for (const meld of team.melds) {
-      const result = applyAction(game, HUMAN_SEAT, { type: 'pegar-lixo', cardIds: [], meldId: meld.id, extraMelds });
-      if (result.ok) return fresh(result.state, null);
-    }
+  const targets =
+    variant.pickup.ontoExistingMeld && team
+      ? team.melds
+          .filter((meld) => applyAction(game, HUMAN_SEAT, { type: 'pegar-lixo', cardIds: [], meldId: meld.id, extraMelds }).ok)
+          .map((meld) => meld.id)
+      : [];
+  if (targets.length > 0) {
+    // A pessoa decide: tocar num dos jogos destacados ou escolher cartas para um jogo novo.
+    return {
+      ...state,
+      pileTargets: targets,
+      notice: {
+        tone: 'info',
+        text: 'Toque no jogo onde a carta do lixo vai entrar, ou escolha cartas da mão para um jogo novo e toque em Pegar o lixo.',
+      },
+    };
   }
   return {
     ...state,
     notice: { tone: 'erro', text: 'Toque nas 2 cartas da mão que formam jogo com a carta do lixo e tente de novo.' },
   };
+};
+
+/** Põe a carta do lixo no jogo da mesa que a pessoa tocou. */
+const pickUpOnto = (state: TableState, meldId: string): TableState => {
+  if (!state.pileTargets.includes(meldId)) return state;
+  const extraMelds = state.staged.newMelds.map((cardIds) => ({ cardIds }));
+  return play(state, { type: 'pegar-lixo', cardIds: [], meldId, extraMelds });
 };
 
 /** Jogada de um bot. Se a heurística errar, compra ou descarta para o jogo não travar. */
@@ -119,7 +144,7 @@ const reduce = (state: TableState, command: TableCommand): TableState => {
       const selected = state.selected.includes(command.cardId)
         ? state.selected.filter((id) => id !== command.cardId)
         : [...state.selected, command.cardId];
-      return { ...state, selected, notice: null };
+      return { ...state, selected, notice: null, pileTargets: [] };
     }
     case 'limpar':
       return { ...state, selected: [], notice: null };
@@ -150,6 +175,8 @@ const reduce = (state: TableState, command: TableCommand): TableState => {
       return play({ ...state, staged: EMPTY_STAGED }, { type: 'comprar' });
     case 'pegar-lixo':
       return pickUp(state);
+    case 'lixo-em':
+      return pickUpOnto(state, command.meldId);
     case 'baixar': {
       if (!hasStaged(state.staged)) {
         return { ...state, notice: { tone: 'erro', text: 'Separe um jogo novo ou toque num jogo da mesa para juntar cartas.' } };

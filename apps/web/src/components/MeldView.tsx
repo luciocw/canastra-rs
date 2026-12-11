@@ -7,12 +7,14 @@ interface MeldViewProps {
   /** Cartas da mão separadas para entrar neste jogo quando a pessoa baixar. */
   readonly pending?: readonly Card[];
   readonly onPress?: (meldId: string) => void;
+  /** Destaca o jogo como lugar possível para a carta do lixo. */
+  readonly highlight?: boolean;
 }
 
 const CANASTRA_LABEL = { real: 'Real', limpa: 'Limpa', suja: 'Suja' } satisfies Record<string, string>;
 
 /** Um jogo baixado, com as cartas sobrepostas e a canastra marcada. */
-export const MeldView = ({ meld, variant, pending = [], onPress }: MeldViewProps) => {
+export const MeldView = ({ meld, variant, pending = [], onPress, highlight = false }: MeldViewProps) => {
   const canastra = canastraTypeOf(meld, variant);
   const content = (
     <>
@@ -45,9 +47,11 @@ export const MeldView = ({ meld, variant, pending = [], onPress }: MeldViewProps
     <button
       key={grew}
       type="button"
-      className={`jogo jogo-mudou jogo-tocavel${pending.length > 0 ? ' jogo-com-pendente' : ''}`}
+      className={`jogo jogo-mudou jogo-tocavel${pending.length > 0 ? ' jogo-com-pendente' : ''}${highlight ? ' jogo-alvo' : ''}`}
       onClick={() => onPress(meld.id)}
-      aria-label={`Jogo de ${meld.cards.length} cartas${canastra ? `, canastra ${CANASTRA_LABEL[canastra].toLowerCase()}` : ''}. Toque para juntar as cartas escolhidas.`}
+      aria-label={`Jogo de ${meld.cards.length} cartas${canastra ? `, canastra ${CANASTRA_LABEL[canastra].toLowerCase()}` : ''}. ${
+        highlight ? 'Toque para pôr a carta do lixo neste jogo.' : 'Toque para juntar as cartas escolhidas.'
+      }`}
     >
       {content}
     </button>

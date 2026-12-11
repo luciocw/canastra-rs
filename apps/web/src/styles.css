@@ -1138,3 +1138,22 @@ button {
   font-size: 0.85em;
   letter-spacing: -0.1em;
 }
+
+/* Jogo onde a carta do lixo pode entrar, esperando a escolha da pessoa */
+.jogo-alvo {
+  border-color: var(--latao-claro);
+  box-shadow: 0 0 0 2px var(--latao-claro);
+  animation: jogo-alvo 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes jogo-alvo {
+  to {
+    box-shadow: 0 0 0 4px rgb(227 197 121 / 0.35);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jogo-alvo {
+    animation: none;
+  }
+}

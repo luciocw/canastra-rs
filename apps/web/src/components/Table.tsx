@@ -181,6 +181,7 @@ const TeamArea = ({ game, team, state, dispatch }: AreaProps & { readonly game: 
   if (!teamState) return null;
   const ours = team === teamOf(game, HUMAN_SEAT);
   const canAdd = ours && game.currentPlayer === HUMAN_SEAT && game.phase === 'jogar' && state.selected.length > 0;
+  const choosingPileTarget = ours && game.phase === 'comprar' && state.pileTargets.length > 0;
   const morto = game.mortos[team];
   return (
     <section className={`area${ours ? ' area-nossa' : ''}`} aria-label={`Jogos de ${teamName(game, team)}`}>
@@ -207,7 +208,11 @@ const TeamArea = ({ game, team, state, dispatch }: AreaProps & { readonly game: 
               meld={meld}
               variant={variant}
               pending={ours ? stagedCards(state, meld.id) : []}
+              highlight={choosingPileTarget && state.pileTargets.includes(meld.id)}
               {...(canAdd ? { onPress: (meldId: string) => dispatch({ type: 'separar-em', meldId }) } : {})}
+              {...(choosingPileTarget && state.pileTargets.includes(meld.id)
+                ? { onPress: (meldId: string) => dispatch({ type: 'lixo-em', meldId }) }
+                : {})}
             />
           ))}
         </div>
@@ -299,7 +304,8 @@ const StatusLine = ({ state }: { readonly state: TableState }) => {
     if (selected.length === 1) return 'Descarte essa carta ou toque num jogo seu.';
     return 'Separe como jogo novo ou toque num jogo seu.';
   };
-  const showNotice = notice && (notice.tone === 'erro' || game.currentPlayer !== HUMAN_SEAT);
+  const showNotice =
+    notice && (notice.tone === 'erro' || game.currentPlayer !== HUMAN_SEAT || state.pileTargets.length > 0);
   return (
     <p className={`status${showNotice && notice.tone === 'erro' ? ' status-erro' : ''}`} role="status" aria-live="polite">
       {showNotice ? notice.text : hint()}
