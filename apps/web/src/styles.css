@@ -224,7 +224,7 @@ button {
 .inicio {
   width: min(100%, 560px);
   margin: 0 auto;
-  padding: calc(env(safe-area-inset-top) + 28px) 20px calc(env(safe-area-inset-bottom) + 28px);
+  padding: calc(env(safe-area-inset-top) + 28px) 20px 0;
 }
 
 .inicio-topo {
@@ -400,8 +400,11 @@ button {
 }
 
 .mesa-mao {
+  overflow: hidden;
   color: var(--texto-fraco);
   font-size: 0.8rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
 .placar {
@@ -438,21 +441,41 @@ button {
 }
 
 .assento {
-  display: grid;
+  container: assento / inline-size;
+  display: flex;
   flex: 1;
-  padding: 6px 10px;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 10px;
   border: 1px solid rgb(236 241 230 / 0.15);
   border-radius: 10px;
   line-height: 1.2;
 }
 
 .assento-nome {
+  flex: none;
   font-weight: 600;
 }
 
-.assento-info {
+/* A borda tracejada já marca a dupla; a palavra só aparece se couber inteira. */
+.assento-dupla {
   color: var(--texto-fraco);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+@container assento (max-width: 86px) {
+  .assento-dupla {
+    display: none;
+  }
+}
+
+.assento-cartas {
+  margin-left: auto;
+  color: var(--texto-fraco);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .assento-parceiro {
@@ -672,10 +695,20 @@ button {
 
 .mao-cabecalho {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.mao-cabecalho .status {
+  flex: 1;
+}
+
+.mao-ferramentas {
+  display: grid;
+  flex: none;
+  justify-items: end;
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
 }
 
 /*
@@ -684,9 +717,18 @@ button {
  */
 .mao {
   display: grid;
-  justify-content: center;
   padding-top: 14px;
   min-height: calc(var(--carta-a) + 14px);
+}
+
+.mao-fileira {
+  display: grid;
+  justify-content: center;
+}
+
+/* A fileira de baixo cobre a metade de baixo da de cima: o canto com o valor fica à mostra. */
+.mao-fileira + .mao-fileira {
+  margin-top: calc(var(--carta-a) * -0.52);
 }
 
 .mao .carta {
@@ -732,6 +774,8 @@ button {
 .painel,
 .folha {
   width: min(100%, 520px);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
   padding: 20px 20px calc(env(safe-area-inset-bottom) + 20px);
   border: 1px solid rgb(201 162 74 / 0.5);
   border-radius: 18px;
@@ -754,6 +798,8 @@ button {
 
 .painel-acoes {
   display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
   margin-top: 16px;
 }
 
@@ -819,4 +865,276 @@ button {
   .mao .carta {
     transition: none;
   }
+}
+
+/*
+ * Celular deitado: a tela é baixa demais para empilhar mesa e mão. A mesa
+ * fica à esquerda e a mão com os botões numa coluna à direita.
+ */
+@media (orientation: landscape) and (max-height: 520px) {
+  :root {
+    --carta-l: clamp(40px, 6.5vw, 56px);
+  }
+
+  .mesa {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 44%);
+    grid-template-rows: auto auto minmax(0, 1fr);
+    grid-template-areas:
+      'topo base'
+      'assentos base'
+      'feltro base';
+    width: 100%;
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
+
+  .mesa-topo {
+    grid-area: topo;
+    padding-top: calc(env(safe-area-inset-top) + 4px);
+    padding-bottom: 4px;
+  }
+
+  .assentos {
+    grid-area: assentos;
+    padding-bottom: 4px;
+  }
+
+  .assento {
+    padding: 3px 8px;
+  }
+
+  .mesa-feltro {
+    grid-area: feltro;
+  }
+
+  .mesa-base {
+    grid-area: base;
+    align-content: end;
+    overflow-y: auto;
+    padding-top: calc(env(safe-area-inset-top) + 8px);
+    border-top: 0;
+    border-left: 1px solid rgb(236 241 230 / 0.1);
+  }
+
+  .painel-fundo {
+    place-items: center;
+  }
+}
+
+/* Registro das jogadas */
+
+.pilha-autor {
+  margin-top: -4px;
+  color: var(--texto-fraco);
+  font-size: 0.7rem;
+}
+
+/* Jogo que acabou de aparecer ou crescer: brilha por um instante. */
+.jogo-mudou {
+  animation: jogo-mudou 1.4s ease-out;
+}
+
+@keyframes jogo-mudou {
+  from {
+    border-color: var(--latao-claro);
+    box-shadow: 0 0 0 2px var(--latao-claro);
+  }
+}
+
+.velocidade {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 0;
+}
+
+.velocidade-titulo {
+  margin-bottom: 6px;
+  padding: 0;
+  color: var(--texto-fraco);
+  font-size: 0.85rem;
+}
+
+.velocidade-opcao {
+  position: relative;
+  padding: 7px 12px;
+  border: 1px solid rgb(236 241 230 / 0.25);
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.velocidade-opcao input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.velocidade-opcao:has(input:focus-visible) {
+  outline: 3px solid var(--latao-claro);
+  outline-offset: 2px;
+}
+
+.velocidade-escolhida {
+  border-color: var(--latao);
+  color: var(--latao-claro);
+}
+
+.jogadas {
+  margin: 0;
+  padding-left: 0;
+  list-style: none;
+  line-height: 1.4;
+}
+
+.jogadas li {
+  padding: 6px 0;
+  border-bottom: 1px solid rgb(236 241 230 / 0.08);
+}
+
+.jogadas li:first-child {
+  color: var(--marfim);
+  font-weight: 600;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .jogo-mudou {
+    animation: none;
+  }
+}
+
+/*
+ * Desktop e tablet deitado: a mesa usa a largura. Os jogos dos adversários
+ * ficam à esquerda, monte e lixo no meio e os nossos à direita; as cartas
+ * crescem.
+ */
+@media (min-width: 1024px) and (min-height: 640px) {
+  :root {
+    --carta-l: 76px;
+    --mini-l: 40px;
+    --mini-a: 56px;
+  }
+
+  .mesa {
+    width: min(100%, 1320px);
+    font-size: 1.06rem;
+  }
+
+  .acoes {
+    justify-self: center;
+    width: min(100%, 640px);
+  }
+
+  .mesa-topo,
+  .assentos,
+  .mesa-base {
+    padding-right: 24px;
+    padding-left: 24px;
+  }
+
+  .mesa-feltro {
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    grid-auto-flow: dense;
+    align-items: start;
+    gap: 16px 28px;
+    padding: 8px 24px 16px;
+  }
+
+  .mesa-feltro > .area {
+    grid-column: 1;
+  }
+
+  .mesa-feltro > .area-nossa,
+  .mesa-feltro > .separados {
+    grid-column: 3;
+  }
+
+  .mesa-feltro > .centro {
+    grid-column: 2;
+    grid-row: 1 / span 3;
+    flex-direction: column;
+    align-self: start;
+    position: sticky;
+    top: 0;
+    padding: 8px 0;
+    border: 0;
+  }
+
+  .carta-mesa .carta-canto {
+    top: 4px;
+    left: 4px;
+    font-size: 16px;
+  }
+
+  .jogo-cartas .carta + .carta,
+  .mesa .jogo-cartas .carta-pendente {
+    margin-left: -20px;
+  }
+
+  .pilha .carta-mesa {
+    width: 64px;
+    height: 90px;
+  }
+
+  .pilha .carta-mesa .carta-canto {
+    font-size: 22px;
+  }
+
+  .area-tres .carta-mesa {
+    width: 28px;
+    height: 38px;
+  }
+
+  .area-tres .carta-mesa .carta-canto {
+    font-size: 12px;
+  }
+}
+
+/* Detalhe das canastras no placar da mão */
+.resumo-detalhe {
+  display: block;
+  color: var(--texto-fraco);
+  font-size: 0.75rem;
+  font-weight: 400;
+  white-space: normal;
+}
+
+/* Botão de começar preso no pé da tela inicial */
+
+/* Ao rolar até um item (teclado, toque perto da borda), ele para acima do botão preso. */
+:root:has(.inicio-comecar) {
+  scroll-padding-bottom: 104px;
+}
+
+.inicio-comecar {
+  position: sticky;
+  bottom: 0;
+  margin: 12px -20px 0;
+  padding: 12px 20px calc(env(safe-area-inset-bottom) + 12px);
+  background: linear-gradient(to bottom, rgb(20 53 39 / 0), var(--feltro-fundo) 35%);
+}
+
+.inicio-comecar .botao-grande {
+  width: 100%;
+}
+
+/* Cartas separadas para entrar num jogo da mesa, antes de baixar */
+.jogo-cartas .carta-pendente {
+  display: flex;
+  margin-left: -16px;
+}
+
+.carta-pendente .carta {
+  outline: 2px dashed var(--latao-claro);
+  outline-offset: -2px;
+}
+
+/* O 10 tem dois dígitos: aperta para caber no canto à mostra das cartas sobrepostas */
+.carta-dez {
+  letter-spacing: -0.08em;
+}
+
+.carta-mesa .carta-dez {
+  font-size: 0.85em;
+  letter-spacing: -0.1em;
 }

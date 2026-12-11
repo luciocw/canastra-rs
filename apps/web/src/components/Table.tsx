@@ -1,4 +1,5 @@
 import {
+  isPileFrozen,
   pileBlockReason,
   sortByRank,
   sortBySuit,
@@ -9,10 +10,12 @@ import {
   type GameState,
 } from '@canastra/engine';
 import { useState } from 'react';
-import { HUMAN_SEAT, teamName } from '../labels.js';
+import { discardedBy, HUMAN_SEAT, teamName } from '../labels.js';
+import { BOT_DELAY_MS, loadBotSpeed, saveBotSpeed, type BotSpeed } from '../storage.js';
 import { stagedIds, useTable, type TableCommand, type TableState } from '../useTable.js';
 import { Hand } from './Hand.js';
 import { HandSummary } from './HandSummary.js';
+import { HistorySheet } from './HistorySheet.js';
 import { MeldView } from './MeldView.js';
 import { CardBack, PlayingCard } from './PlayingCard.js';
 import { RulesSheet } from './RulesSheet.js';
@@ -26,9 +29,13 @@ interface TableProps {
 type SortOrder = 'naipe' | 'valor';
 
 export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
-  const { state, dispatch } = useTable(initial);
+  const [speed, setSpeed] = useState<BotSpeed>(loadBotSpeed);
+  const { state, dispatch } = useTable(initial, BOT_DELAY_MS[speed]);
   const [order, setOrder] = useState<SortOrder>('naipe');
   const [rulesOpen, setRulesOpen] = useState(false);
+  const [historyOpen, setHistoryOpen] = useState(false);
+  // Mão cujo placar a pessoa fechou para olhar a mesa; o placar volta na mão seguinte.
+  const [tableViewHand, setTableViewHand] = useState<number | null>(null);
   const { game } = state;
   const variant = variantOf(game);
   const ourTeam = teamOf(game, HUMAN_SEAT);
@@ -45,6 +52,14 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
           <span className="mesa-mao">Mão {game.handNumber} · até {variant.target.toLocaleString('pt-BR')}</span>
         </div>
         <Scoreboard game={game} />
+        <button
+          type="button"
+          className="botao-icone"
+          onClick={() => setHistoryOpen(true)}
+          aria-label="Ver as jogadas da mão"
+        >
+          ≡
+        </button>
         <button type="button" className="botao-icone" onClick={() => setRulesOpen(true)} aria-label="Ver as regras">
           ?
         </button>
@@ -62,16 +77,19 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
       </main>
 
       <footer className="mesa-base">
-        <StatusLine state={state} />
         <div className="mao-cabecalho">
-          <span>Sua mão · {handCards(state).length}</span>
-          <button
-            type="button"
-            className="botao-texto"
-            onClick={() => setOrder(order === 'naipe' ? 'valor' : 'naipe')}
-          >
-            Ordenar por {order === 'naipe' ? 'valor' : 'naipe'}
-          </button>
+          <StatusLine state={state} />
+          <div className="mao-ferramentas">
+            <span>{handCards(state).length} na mão</span>
+            <button
+              type="button"
+              className="botao-texto"
+              onClick={() => setOrder(order === 'naipe' ? 'valor' : 'naipe')}
+              aria-label={`Ordenar por ${order === 'naipe' ? 'valor' : 'naipe'}`}
+            >
+              Por {order === 'naipe' ? 'valor' : 'naipe'}
+            </button>
+          </div>
         </div>
         <Hand
           cards={order === 'naipe' ? sortBySuit(handCards(state)) : sortByRank(handCards(state))}
@@ -79,19 +97,37 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
           onToggle={(cardId) => dispatch({ type: 'alternar', cardId })}
           disabled={game.phase === 'fim-da-mao' || game.phase === 'fim-de-jogo'}
         />
-        <ActionBar state={state} dispatch={dispatch} />
+        <ActionBar state={state} dispatch={dispatch} onShowSummary={() => setTableViewHand(null)} />
       </footer>
 
-      {game.phase === 'fim-da-mao' || game.phase === 'fim-de-jogo' ? (
+      {(game.phase === 'fim-da-mao' || game.phase === 'fim-de-jogo') && tableViewHand !== game.handNumber ? (
         <HandSummary
           game={game}
           onNextHand={() => dispatch({ type: 'proxima-mao' })}
           onNewGame={onNewGame}
+          onShowTable={() => setTableViewHand(game.handNumber)}
         />
       ) : null}
       <RulesSheet variant={variant} open={rulesOpen} onClose={() => setRulesOpen(false)} />
+      <HistorySheet
+        game={game}
+        open={historyOpen}
+        onClose={() => setHistoryOpen(false)}
+        speed={speed}
+        onSpeed={(next) => {
+          saveBotSpeed(next);
+          setSpeed(next);
+        }}
+      />
     </div>
   );
+};
+
+/** Cartas da mão separadas para entrar no jogo `meldId` da mesa. */
+const stagedCards = (state: TableState, meldId: string): Card[] => {
+  const ids = state.staged.additions[meldId] ?? [];
+  const hand = state.game.players[HUMAN_SEAT]?.hand ?? [];
+  return ids.flatMap((id) => hand.filter((card) => card.id === id));
 };
 
 const handCards = (state: TableState): Card[] => {
@@ -118,11 +154,15 @@ const Seats = ({ game }: { readonly game: GameState }) => (
       const partner = game.mode === 'duplas' && teamOf(game, seat) === teamOf(game, HUMAN_SEAT);
       const active = game.currentPlayer === seat && (game.phase === 'comprar' || game.phase === 'jogar');
       return (
-        <li key={seat} className={`assento${active ? ' assento-ativo' : ''}${partner ? ' assento-parceiro' : ''}`}>
+        <li
+          key={seat}
+          className={`assento${active ? ' assento-ativo' : ''}${partner ? ' assento-parceiro' : ''}`}
+          aria-label={`${player.name}${partner ? ', sua dupla' : ''}, ${player.hand.length} ${player.hand.length === 1 ? 'carta' : 'cartas'}`}
+        >
           <span className="assento-nome">{player.name}</span>
-          <span className="assento-info">
-            {partner ? 'sua dupla · ' : ''}
-            {player.hand.length} {player.hand.length === 1 ? 'carta' : 'cartas'}
+          {partner ? <span className="assento-dupla" aria-hidden="true">dupla</span> : null}
+          <span className="assento-cartas" aria-hidden="true">
+            {player.hand.length}
           </span>
         </li>
       );
@@ -166,7 +206,7 @@ const TeamArea = ({ game, team, state, dispatch }: AreaProps & { readonly game: 
               key={meld.id}
               meld={meld}
               variant={variant}
-              pending={ours ? (state.staged.additions[meld.id]?.length ?? 0) : 0}
+              pending={ours ? stagedCards(state, meld.id) : []}
               {...(canAdd ? { onPress: (meldId: string) => dispatch({ type: 'separar-em', meldId }) } : {})}
             />
           ))}
@@ -179,6 +219,8 @@ const TeamArea = ({ game, team, state, dispatch }: AreaProps & { readonly game: 
 const Center = ({ game }: { readonly game: GameState }) => {
   const top = topOfDiscard(game);
   const blocked = top ? pileBlockReason(game) : null;
+  const from = discardedBy(game);
+  const frozen = top !== undefined && isPileFrozen(game, HUMAN_SEAT);
   return (
     <section className="centro" aria-label="Monte e lixo">
       <div className="pilha">
@@ -194,7 +236,8 @@ const Center = ({ game }: { readonly game: GameState }) => {
         ) : (
           <span className="carta carta-mesa carta-vazia" aria-label="Lixo vazio" />
         )}
-        <span className="pilha-nome">{blocked ? 'Trancado' : 'Lixo'}</span>
+        <span className="pilha-nome">{blocked ? 'Trancado' : frozen ? 'Congelado' : 'Lixo'}</span>
+        {from ? <span className="pilha-autor">de {from}</span> : null}
       </div>
     </section>
   );
@@ -247,11 +290,14 @@ const StatusLine = ({ state }: { readonly state: TableState }) => {
     if (game.phase === 'comprar') {
       const blocked = pileBlockReason(game);
       if (blocked) return `Sua vez: compre do monte. ${blocked}`;
-      return 'Sua vez: compre do monte, ou escolha as cartas que formam jogo com o lixo e pegue o lixo.';
+      if (isPileFrozen(game, HUMAN_SEAT)) {
+        return 'Sua vez: compre do monte. Lixo congelado: só sai com 2 naturais iguais à de cima.';
+      }
+      return 'Sua vez: compre do monte ou pegue o lixo.';
     }
-    if (selected.length === 0) return 'Escolha cartas para baixar, ou uma carta para descartar.';
-    if (selected.length === 1) return 'Descarte essa carta ou toque num jogo seu para juntar.';
-    return 'Separe as cartas como jogo novo, ou toque num jogo seu para juntar.';
+    if (selected.length === 0) return 'Escolha cartas para baixar ou uma para descartar.';
+    if (selected.length === 1) return 'Descarte essa carta ou toque num jogo seu.';
+    return 'Separe como jogo novo ou toque num jogo seu.';
   };
   const showNotice = notice && (notice.tone === 'erro' || game.currentPlayer !== HUMAN_SEAT);
   return (
@@ -261,10 +307,19 @@ const StatusLine = ({ state }: { readonly state: TableState }) => {
   );
 };
 
-const ActionBar = ({ state, dispatch }: AreaProps) => {
+const ActionBar = ({ state, dispatch, onShowSummary }: AreaProps & { readonly onShowSummary: () => void }) => {
   const { game, selected } = state;
   const myTurn = game.currentPlayer === HUMAN_SEAT && (game.phase === 'comprar' || game.phase === 'jogar');
   const staged = stagedIds(state.staged).length > 0;
+  if (game.phase === 'fim-da-mao' || game.phase === 'fim-de-jogo') {
+    return (
+      <div className="acoes">
+        <button type="button" className="botao botao-principal" onClick={onShowSummary}>
+          Ver o placar
+        </button>
+      </div>
+    );
+  }
   if (!myTurn) {
     return (
       <div className="acoes">
@@ -275,13 +330,20 @@ const ActionBar = ({ state, dispatch }: AreaProps) => {
     );
   }
   if (game.phase === 'comprar') {
-    const blocked = pileBlockReason(game) !== null;
+    const reason = pileBlockReason(game);
+    const blocked = reason !== null;
     return (
       <div className="acoes">
         <button type="button" className="botao botao-principal" onClick={() => dispatch({ type: 'comprar' })}>
           Comprar
         </button>
-        <button type="button" className="botao" disabled={blocked} onClick={() => dispatch({ type: 'pegar-lixo' })}>
+        <button
+          type="button"
+          className="botao"
+          disabled={blocked}
+          title={reason ?? undefined}
+          onClick={() => dispatch({ type: 'pegar-lixo' })}
+        >
           Pegar o lixo
         </button>
         {selected.length >= 3 ? (
@@ -310,7 +372,7 @@ const ActionBar = ({ state, dispatch }: AreaProps) => {
         disabled={selected.length !== 1}
         onClick={() => dispatch({ type: 'descartar' })}
       >
-        Descartar
+        {staged ? 'Baixar e descartar' : 'Descartar'}
       </button>
       {selected.length > 0 ? (
         <button type="button" className="botao botao-discreto" onClick={() => dispatch({ type: 'limpar' })}>

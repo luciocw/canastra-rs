@@ -19,7 +19,7 @@ const Face = ({ card }: { readonly card: Card }) => {
   return (
     <>
       <span className="carta-canto">
-        {rankLabel(card.rank)}
+        {card.rank === 10 ? <span className="carta-dez">10</span> : rankLabel(card.rank)}
         <span className="carta-naipe">{suitSymbol(card.suit)}</span>
       </span>
       <span className="carta-centro" aria-hidden="true">

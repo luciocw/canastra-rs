@@ -66,3 +66,30 @@ export const clearGame = (): void => {
     // Nada a fazer.
   }
 };
+
+export const BOT_SPEEDS = ['lenta', 'normal', 'rapida'] as const;
+export type BotSpeed = (typeof BOT_SPEEDS)[number];
+
+const SPEED_KEY = 'canastra-rs:velocidade';
+
+/** Pausa, em ms, entre as ações de um bot em cada velocidade. */
+export const BOT_DELAY_MS: Readonly<Record<BotSpeed, number>> = { lenta: 1100, normal: 650, rapida: 250 };
+
+const isBotSpeed = (value: unknown): value is BotSpeed => BOT_SPEEDS.some((speed) => speed === value);
+
+export const loadBotSpeed = (): BotSpeed => {
+  try {
+    const value = localStorage.getItem(SPEED_KEY);
+    return isBotSpeed(value) ? value : 'normal';
+  } catch {
+    return 'normal';
+  }
+};
+
+export const saveBotSpeed = (speed: BotSpeed): void => {
+  try {
+    localStorage.setItem(SPEED_KEY, speed);
+  } catch {
+    // Sem espaço ou modo privado: a velocidade só não fica salva.
+  }
+};
