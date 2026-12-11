@@ -1,5 +1,13 @@
 import { getVariant, VARIANT_IDS, type GameMode, type GameState, type VariantId } from '@canastra/engine';
 import { useState } from 'react';
+import {
+  DIFFICULTIES,
+  LEVEL_NAMES,
+  loadDifficulty,
+  loadRecord,
+  saveDifficulty,
+  type Difficulty,
+} from '../storage.js';
 import { RulesSheet } from './RulesSheet.js';
 
 interface HomeProps {
@@ -13,11 +21,24 @@ const MODES: ReadonlyArray<{ readonly id: GameMode; readonly label: string; read
   { id: 'individual', label: 'Mano a mano', detail: 'Você contra o Rui' },
 ];
 
+const DIFFICULTY_DETAIL: Readonly<Record<Difficulty, string>> = {
+  auto: 'Sobe depois de 3 mãos ganhas seguidas e desce depois de 2 perdidas',
+  facil: 'Compram mais do monte e gastam coringas à toa',
+  medio: 'Pegam o lixo quando dá e guardam os coringas',
+  dificil: 'Lembram o que saiu no lixo e evitam dar jogo a você',
+};
+
+const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
+
 export const Home = ({ saved, onStart, onResume }: HomeProps) => {
   const [variantId, setVariantId] = useState<VariantId>(saved?.variantId ?? 'so-com-2');
   const [mode, setMode] = useState<GameMode>(saved?.mode ?? 'duplas');
+  const [difficulty, setDifficulty] = useState<Difficulty>(loadDifficulty);
   const [rulesOpen, setRulesOpen] = useState(false);
   const variant = getVariant(variantId);
+  const record = loadRecord(variantId);
+  const difficultyLabel = (option: Difficulty): string =>
+    option === 'auto' ? `Automático (agora: ${LEVEL_NAMES[record.level]})` : capitalize(LEVEL_NAMES[option]);
 
   return (
     <div className="inicio">
@@ -72,6 +93,34 @@ export const Home = ({ saved, onStart, onResume }: HomeProps) => {
             </label>
           ))}
         </div>
+      </fieldset>
+
+      <fieldset className="escolha">
+        <legend className="escolha-titulo">Dificuldade dos adversários</legend>
+        <div className="modos dificuldades">
+          {DIFFICULTIES.map((option) => (
+            <label key={option} className={`modo${option === difficulty ? ' modo-escolhido' : ''}`}>
+              <input
+                type="radio"
+                name="dificuldade"
+                value={option}
+                checked={option === difficulty}
+                onChange={() => {
+                  saveDifficulty(option);
+                  setDifficulty(option);
+                }}
+              />
+              <span className="modo-nome">{difficultyLabel(option)}</span>
+              <span className="modo-detalhe">{DIFFICULTY_DETAIL[option]}</span>
+            </label>
+          ))}
+        </div>
+        {record.wins + record.losses > 0 ? (
+          <p className="dificuldade-historico">
+            Na {variant.name.toLowerCase()}: {record.wins} {record.wins === 1 ? 'mão ganha' : 'mãos ganhas'} e{' '}
+            {record.losses} {record.losses === 1 ? 'perdida' : 'perdidas'}.
+          </p>
+        ) : null}
       </fieldset>
 
       <div className="inicio-acoes">

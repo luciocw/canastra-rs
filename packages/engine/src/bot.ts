@@ -15,20 +15,29 @@ import { analyzeMeld } from './melds.js';
 import type { VariantConfig } from './variants.js';
 
 /**
- * Escolhe a próxima ação de um bot. Heurísticas simples: pega o lixo quando
- * forma jogo, baixa o que tem pronto, guarda coringas e descarta a carta que
- * menos ajuda a dupla e mais atrapalha os adversários.
+ * Nível do bot.
+ * - fácil: quase sempre compra do monte, gasta coringas sem pensar e descarta
+ *   sem olhar o que serve aos adversários;
+ * - médio: pega o lixo quando forma jogo, guarda coringas e descarta a carta
+ *   que menos ajuda a dupla e mais atrapalha os adversários;
+ * - difícil: como o médio, mas lembra o que os adversários jogaram fora,
+ *   cuida mais do que joga num lixo grande e evita dar jogo aos adversários.
  */
-export const chooseBotAction = (state: GameState, player: number): Action => {
-  if (state.phase === 'comprar') return chooseDraw(state, player);
-  const layDown = chooseLayDown(state, player);
+export type BotLevel = 'facil' | 'medio' | 'dificil';
+
+export const BOT_LEVELS: readonly BotLevel[] = ['facil', 'medio', 'dificil'];
+
+/** Escolhe a próxima ação de um bot no nível pedido (médio se nada for dito). */
+export const chooseBotAction = (state: GameState, player: number, level: BotLevel = 'medio'): Action => {
+  if (state.phase === 'comprar') return chooseDraw(state, player, level);
+  const layDown = chooseLayDown(state, player, level);
   if (layDown) return layDown;
-  return chooseDiscard(state, player);
+  return chooseDiscard(state, player, level);
 };
 
 const works = (state: GameState, player: number, action: Action): boolean => applyAction(state, player, action).ok;
 
-const chooseDraw = (state: GameState, player: number): Action => {
+const chooseDraw = (state: GameState, player: number, level: BotLevel): Action => {
   const draw: Action = { type: 'comprar' };
   if (pileBlockReason(state)) return draw;
   const top = topOfDiscard(state);
@@ -43,6 +52,8 @@ const chooseDraw = (state: GameState, player: number): Action => {
       if (works(state, player, action)) return action;
     }
   }
+  // O bot fácil não monta jogo novo com a carta do lixo.
+  if (level === 'facil') return draw;
 
   const candidates: Card[][] = [];
   for (let i = 0; i < hand.length; i += 1) {
@@ -69,7 +80,7 @@ const chooseDraw = (state: GameState, player: number): Action => {
   return draw;
 };
 
-const chooseLayDown = (state: GameState, player: number): Action | null => {
+const chooseLayDown = (state: GameState, player: number, level: BotLevel): Action | null => {
   const variant = variantOf(state);
   const hand = state.players[player]?.hand ?? [];
   const team = state.teams[teamOf(state, player)];
@@ -92,7 +103,13 @@ const chooseLayDown = (state: GameState, player: number): Action | null => {
       const shapeWithoutWild = analyzeMeld(cards, variant);
       if (isWild && shape.wildCount > (shapeWithoutWild?.wildCount ?? 0)) {
         const completesCanastra = shape.length >= 7 && cards.length < 7;
-        const wildAllowed = needsReal && !hasReal ? handIsSmall : completesCanastra || handIsSmall;
+        // O fácil gasta coringa sem pensar; os outros guardam para a canastra limpa ou real.
+        const wildAllowed =
+          level === 'facil'
+            ? true
+            : needsReal && !hasReal
+              ? handIsSmall
+              : completesCanastra || handIsSmall;
         if (!wildAllowed) continue;
       }
       cards = [...cards, card];
@@ -119,24 +136,43 @@ const chooseLayDown = (state: GameState, player: number): Action | null => {
   return null;
 };
 
-const chooseDiscard = (state: GameState, player: number): Action => {
+/** Cartas naturais que os adversários jogaram no lixo nesta mão. */
+export const opponentDiscards = (state: GameState, player: number): NaturalCard[] => {
+  const ownTeam = teamOf(state, player);
+  return state.events.flatMap((event) =>
+    event.type === 'descartou' && teamOf(state, event.player) !== ownTeam && isNatural(event.card) ? [event.card] : [],
+  );
+};
+
+const chooseDiscard = (state: GameState, player: number, level: BotLevel): Action => {
   const variant = variantOf(state);
   const hand = state.players[player]?.hand ?? [];
   const ownTeam = teamOf(state, player);
   const opponentMelds = state.teams.filter((_, index) => index !== ownTeam).flatMap((team) => team.melds);
   const ownMelds = state.teams[ownTeam]?.melds ?? [];
+  const memory = level === 'dificil' ? opponentDiscards(state, player) : null;
+  // Lixo grande é prêmio grande: o difícil cuida mais do que joga nele.
+  const pileWeight = level === 'dificil' ? 1 + Math.min(state.discard.length, 10) / 10 : 1;
 
   const scored = hand.map((card) => {
     let keep = variant.cardValue(card) / 5;
     if (isWildCard(card)) keep += 100;
     if (isBlackThree(card) && variant.blackThreeBlocksPile) keep -= 30;
     if (ownMelds.some((meld) => analyzeMeld([...meld.cards, card], variant))) keep += 40;
-    if (opponentMelds.some((meld) => analyzeMeld([...meld.cards, card], variant))) keep += 25;
-    if (isNatural(card)) {
+    if (level !== 'facil' && opponentMelds.some((meld) => analyzeMeld([...meld.cards, card], variant))) {
+      keep += (level === 'dificil' ? 60 : 25) * pileWeight;
+    }
+    if (isNatural(card) && level !== 'facil') {
       for (const other of hand) {
         if (other.id === card.id || !isNatural(other) || isWildCard(other)) continue;
         keep += affinity(card, other, variant);
       }
+    }
+    // Carta do mesmo valor de uma que os adversários já jogaram fora tende a
+    // não servir para eles. Onde qualquer trinca vale, a simulação mostrou
+    // que isso não ajuda, e o difícil não usa.
+    if (memory && variant.sets !== 'qualquer' && isNatural(card) && !isWildCard(card)) {
+      if (memory.some((other) => other.rank === card.rank)) keep -= 8;
     }
     return { card, keep };
   });

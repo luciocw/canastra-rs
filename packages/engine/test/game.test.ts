@@ -12,9 +12,15 @@ import {
   type GameMode,
   type GameState,
   type VariantId,
+  type BotLevel,
+  BOT_LEVELS,
 } from '../src/index.js';
 
-const playOut = (state: GameState, maxActions = 20000): { state: GameState; actions: number } => {
+const playOut = (
+  state: GameState,
+  maxActions = 20000,
+  levelOf: (player: number) => BotLevel = () => 'medio',
+): { state: GameState; actions: number } => {
   let current = state;
   let actions = 0;
   while (current.phase !== 'fim-de-jogo' && actions < maxActions) {
@@ -23,7 +29,7 @@ const playOut = (state: GameState, maxActions = 20000): { state: GameState; acti
       continue;
     }
     const player = current.currentPlayer;
-    const action = chooseBotAction(current, player);
+    const action = chooseBotAction(current, player, levelOf(player));
     const result = applyAction(current, player, action);
     if (!result.ok) throw new Error(`Bot fez jogada inválida (${action.type}): ${result.error}`);
     current = result.state;
@@ -125,5 +131,15 @@ describe('monte acabou com morto na mesa', () => {
     const result = applyAction({ ...start, stock: [], mortos: [[], []], phase: 'comprar' }, player, { type: 'comprar' });
     if (!result.ok) throw new Error(result.error);
     expect(result.state.phase).not.toBe('jogar');
+  });
+});
+
+describe('níveis dos bots', () => {
+  it.each(BOT_LEVELS)('o nível %s só faz jogadas válidas até o fim da partida', (level) => {
+    for (const variantId of VARIANT_IDS) {
+      // Como na mesa: o nível vale para os adversários; a dupla joga no médio.
+      const { state } = playOut(newGame(variantId, 'duplas', 7), 100000, (player) => (player % 2 === 1 ? level : 'medio'));
+      expect(state.phase).toBe('fim-de-jogo');
+    }
   });
 });

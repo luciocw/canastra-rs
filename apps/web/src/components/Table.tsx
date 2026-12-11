@@ -9,9 +9,18 @@ import {
   type Card,
   type GameState,
 } from '@canastra/engine';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { discardedBy, HUMAN_SEAT, teamName } from '../labels.js';
-import { BOT_DELAY_MS, loadBotSpeed, saveBotSpeed, type BotSpeed } from '../storage.js';
+import {
+  BOT_DELAY_MS,
+  LEVEL_NAMES,
+  levelFor,
+  loadBotSpeed,
+  loadDifficulty,
+  recordHand,
+  saveBotSpeed,
+  type BotSpeed,
+} from '../storage.js';
 import { freshCards, stagedIds, useTable, type TableCommand, type TableState } from '../useTable.js';
 import { Hand } from './Hand.js';
 import { HandSummary } from './HandSummary.js';
@@ -30,7 +39,13 @@ type SortOrder = 'naipe' | 'valor';
 
 export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
   const [speed, setSpeed] = useState<BotSpeed>(loadBotSpeed);
-  const { state, dispatch } = useTable(initial, BOT_DELAY_MS[speed]);
+  const [difficulty] = useState(loadDifficulty);
+  const [level, setLevel] = useState(() => levelFor(difficulty, initial.variantId));
+  const { state, dispatch } = useTable(initial, BOT_DELAY_MS[speed], level);
+  useHandResults(state.game, (won) => {
+    const record = recordHand(state.game.variantId, won);
+    if (difficulty === 'auto') setLevel(record.level);
+  });
   const [order, setOrder] = useState<SortOrder>('naipe');
   const [rulesOpen, setRulesOpen] = useState(false);
   const [historyOpen, setHistoryOpen] = useState(false);
@@ -49,7 +64,9 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
         </button>
         <div className="mesa-titulo">
           <span className="mesa-variante">{variant.name}</span>
-          <span className="mesa-mao">Mão {game.handNumber} · até {variant.target.toLocaleString('pt-BR')}</span>
+          <span className="mesa-mao">
+            Mão {game.handNumber} · até {variant.target.toLocaleString('pt-BR')} · bots {LEVEL_NAMES[level]}
+          </span>
         </div>
         <Scoreboard game={game} />
         <button
@@ -122,6 +139,34 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
       />
     </div>
   );
+};
+
+/**
+ * Avisa uma vez, quando uma mão jogada nesta tela termina, se a dupla (ou a
+ * pessoa, no mano a mano) fez mais pontos que os adversários. Uma partida
+ * retomada já com a mão encerrada não conta de novo.
+ */
+const useHandResults = (game: GameState, onResult: (won: boolean) => void): void => {
+  const playing = useRef(game.phase === 'comprar' || game.phase === 'jogar');
+  const report = useRef(onResult);
+  useEffect(() => {
+    report.current = onResult;
+  });
+  useEffect(() => {
+    const ended = game.phase === 'fim-da-mao' || game.phase === 'fim-de-jogo';
+    if (!ended) {
+      playing.current = true;
+      return;
+    }
+    if (!playing.current) return;
+    playing.current = false;
+    const result = game.history.at(-1);
+    if (!result) return;
+    const ours = teamOf(game, HUMAN_SEAT);
+    const mine = result.teams[ours]?.total ?? 0;
+    const best = Math.max(...result.teams.filter((_, team) => team !== ours).map((team) => team.total));
+    report.current(mine > best);
+  }, [game]);
 };
 
 /** Cartas da mão separadas para entrar no jogo `meldId` da mesa. */

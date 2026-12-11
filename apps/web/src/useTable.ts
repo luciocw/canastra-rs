@@ -6,6 +6,7 @@ import {
   teamOf,
   variantOf,
   type Action,
+  type BotLevel,
   type GameState,
 } from '@canastra/engine';
 import { useEffect, useReducer } from 'react';
@@ -47,7 +48,7 @@ export type TableCommand =
   | { readonly type: 'lixo-em'; readonly meldId: string }
   | { readonly type: 'baixar' }
   | { readonly type: 'descartar' }
-  | { readonly type: 'vez-do-bot' }
+  | { readonly type: 'vez-do-bot'; readonly level?: BotLevel }
   | { readonly type: 'proxima-mao' };
 
 const EMPTY_STAGED: Staged = { newMelds: [], additions: {} };
@@ -121,11 +122,13 @@ const pickUpOnto = (state: TableState, meldId: string): TableState => {
 };
 
 /** Jogada de um bot. Se a heurística errar, compra ou descarta para o jogo não travar. */
-const botTurn = (state: TableState): TableState => {
+const botTurn = (state: TableState, level: BotLevel): TableState => {
   const { game } = state;
   const player = game.currentPlayer;
   const before = game.events.length;
-  const chosen = applyAction(game, player, chooseBotAction(game, player));
+  // A dificuldade vale para os adversários; a dupla da pessoa joga sempre no médio.
+  const partner = teamOf(game, player) === teamOf(game, HUMAN_SEAT);
+  const chosen = applyAction(game, player, chooseBotAction(game, player, partner ? 'medio' : level));
   let next = chosen.ok ? chosen.state : null;
   if (!next) {
     const hand = game.players[player]?.hand ?? [];
@@ -204,7 +207,7 @@ const reduceCommand = (state: TableState, command: TableCommand): TableState => 
       return fresh(discarded.state, null);
     }
     case 'vez-do-bot':
-      return botTurn(state);
+      return botTurn(state, command.level ?? 'medio');
     case 'proxima-mao':
       return fresh(nextHand(state.game), null);
   }
@@ -249,7 +252,7 @@ export interface TableController {
   readonly dispatch: (command: TableCommand) => void;
 }
 
-export const useTable = (initial: GameState, botDelayMs = 650): TableController => {
+export const useTable = (initial: GameState, botDelayMs = 650, level: BotLevel = 'medio'): TableController => {
   const [state, dispatch] = useReducer(reduce, initial, (game) => fresh(game, null));
 
   useEffect(() => {
@@ -258,9 +261,9 @@ export const useTable = (initial: GameState, botDelayMs = 650): TableController 
 
   useEffect(() => {
     if (!isBotTurn(state.game)) return undefined;
-    const timer = window.setTimeout(() => dispatch({ type: 'vez-do-bot' }), botDelayMs);
+    const timer = window.setTimeout(() => dispatch({ type: 'vez-do-bot', level }), botDelayMs);
     return () => window.clearTimeout(timer);
-  }, [state.game, botDelayMs]);
+  }, [state.game, botDelayMs, level]);
 
   return { state, dispatch };
 };

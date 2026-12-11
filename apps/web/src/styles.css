@@ -1219,3 +1219,18 @@ button {
   letter-spacing: 0.02em;
   pointer-events: none;
 }
+
+/* O automático ocupa a linha toda; os três níveis fixos vêm embaixo. */
+.dificuldades {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.dificuldades .modo:first-child {
+  grid-column: 1 / -1;
+}
+
+.dificuldade-historico {
+  margin: 8px 0 0;
+  color: var(--texto-fraco);
+  font-size: 0.85rem;
+}
