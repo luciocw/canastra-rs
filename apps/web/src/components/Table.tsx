@@ -12,7 +12,7 @@ import {
 import { useState } from 'react';
 import { discardedBy, HUMAN_SEAT, teamName } from '../labels.js';
 import { BOT_DELAY_MS, loadBotSpeed, saveBotSpeed, type BotSpeed } from '../storage.js';
-import { stagedIds, useTable, type TableCommand, type TableState } from '../useTable.js';
+import { freshCards, stagedIds, useTable, type TableCommand, type TableState } from '../useTable.js';
 import { Hand } from './Hand.js';
 import { HandSummary } from './HandSummary.js';
 import { HistorySheet } from './HistorySheet.js';
@@ -94,6 +94,7 @@ export const Table = ({ initial, onLeave, onNewGame }: TableProps) => {
         <Hand
           cards={order === 'naipe' ? sortBySuit(handCards(state)) : sortByRank(handCards(state))}
           selected={state.selected}
+          fresh={freshCards(state)}
           onToggle={(cardId) => dispatch({ type: 'alternar', cardId })}
           disabled={game.phase === 'fim-da-mao' || game.phase === 'fim-de-jogo'}
         />
@@ -305,7 +306,11 @@ const StatusLine = ({ state }: { readonly state: TableState }) => {
     return 'Separe como jogo novo ou toque num jogo seu.';
   };
   const showNotice =
-    notice && (notice.tone === 'erro' || game.currentPlayer !== HUMAN_SEAT || state.pileTargets.length > 0);
+    notice &&
+    (notice.tone === 'erro' ||
+      game.currentPlayer !== HUMAN_SEAT ||
+      state.pileTargets.length > 0 ||
+      (game.phase === 'jogar' && selected.length === 0));
   return (
     <p className={`status${showNotice && notice.tone === 'erro' ? ' status-erro' : ''}`} role="status" aria-live="polite">
       {showNotice ? notice.text : hint()}

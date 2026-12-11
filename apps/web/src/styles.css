@@ -1157,3 +1157,29 @@ button {
     animation: none;
   }
 }
+
+/* Carta comprada do monte: moldura verde-água, diferente da dourada da escolhida. */
+.mao .carta-nova {
+  border-color: #8ee3c8;
+  box-shadow: 0 0 0 3px #8ee3c8, 0 0 16px rgb(142 227 200 / 0.55);
+}
+
+.mao .carta-nova.carta-selecionada {
+  box-shadow: 0 0 0 2px var(--latao), 0 0 0 5px #8ee3c8, 0 6px 10px rgb(0 0 0 / 0.35);
+}
+
+.carta-nova-etiqueta {
+  position: absolute;
+  top: -9px;
+  left: 2px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  background: #8ee3c8;
+  color: #0f2a20;
+  font-family: system-ui, sans-serif;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  pointer-events: none;
+}

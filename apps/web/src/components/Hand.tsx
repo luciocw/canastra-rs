@@ -5,6 +5,8 @@ import { PlayingCard } from './PlayingCard.js';
 interface HandProps {
   readonly cards: readonly Card[];
   readonly selected: readonly string[];
+  /** Cartas recém-compradas, com moldura própria. */
+  readonly fresh?: readonly string[];
   readonly onToggle: (cardId: string) => void;
   readonly disabled: boolean;
 }
@@ -41,7 +43,7 @@ const fan = (count: number): CSSProperties => ({
  * ficaria estreita demais para o dedo, a mão quebra em fileiras que se
  * sobrepõem, deixando à mostra o canto de cima de cada carta.
  */
-export const Hand = ({ cards, selected, onToggle, disabled }: HandProps) => {
+export const Hand = ({ cards, selected, fresh = [], onToggle, disabled }: HandProps) => {
   const container = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, cardWidth: 0 });
   // Mede de novo quando a mão deixa de estar vazia: sem carta, não há largura de carta.
@@ -75,6 +77,7 @@ export const Hand = ({ cards, selected, onToggle, disabled }: HandProps) => {
               key={card.id}
               card={card}
               selected={selected.includes(card.id)}
+              fresh={fresh.includes(card.id)}
               {...(disabled ? {} : { onPress: onToggle })}
             />
           ))}

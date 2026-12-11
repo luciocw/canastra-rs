@@ -1,5 +1,6 @@
 import {
   applyAction,
+  cardLabel,
   chooseBotAction,
   nextHand,
   teamOf,
@@ -31,6 +32,8 @@ export interface TableState {
    * tocar num deles. Fica vazio quando não há escolha pendente.
    */
   readonly pileTargets: readonly string[];
+  /** Cartas que a pessoa comprou do monte nesta vez, para a mão destacar. */
+  readonly drawn: readonly string[];
 }
 
 export type TableCommand =
@@ -62,6 +65,7 @@ const fresh = (game: GameState, notice: Notice | null): TableState => ({
   staged: EMPTY_STAGED,
   notice,
   pileTargets: [],
+  drawn: [],
 });
 
 /** Aplica a jogada da pessoa e limpa a seleção quando dá certo. */
@@ -138,7 +142,7 @@ const botTurn = (state: TableState): TableState => {
   };
 };
 
-const reduce = (state: TableState, command: TableCommand): TableState => {
+const reduceCommand = (state: TableState, command: TableCommand): TableState => {
   switch (command.type) {
     case 'alternar': {
       const selected = state.selected.includes(command.cardId)
@@ -204,6 +208,37 @@ const reduce = (state: TableState, command: TableCommand): TableState => {
     case 'proxima-mao':
       return fresh(nextHand(state.game), null);
   }
+};
+
+const humanHand = (game: GameState) => game.players[HUMAN_SEAT]?.hand ?? [];
+
+/**
+ * Aplica o comando e cuida do destaque da carta comprada: ela fica marcada
+ * até sair da mão ou até a vez seguinte da pessoa.
+ */
+const reduce = (state: TableState, command: TableCommand): TableState => {
+  const next = reduceCommand(state, command);
+  if (next.game === state.game) return { ...next, drawn: state.drawn };
+  if (command.type === 'comprar') {
+    const before = new Set(humanHand(state.game).map((card) => card.id));
+    const bought = humanHand(next.game).filter((card) => !before.has(card.id));
+    const text = `Você comprou ${bought.map((card) => cardLabel(card)).join(' e ')}.`;
+    return {
+      ...next,
+      drawn: bought.map((card) => card.id),
+      notice: bought.length > 0 ? { tone: 'info', text } : next.notice,
+    };
+  }
+  const keep = command.type !== 'pegar-lixo' && command.type !== 'lixo-em' && command.type !== 'proxima-mao';
+  return { ...next, drawn: keep ? state.drawn : [] };
+};
+
+/** Cartas compradas que ainda estão na mão e merecem destaque agora. */
+export const freshCards = (state: TableState): readonly string[] => {
+  const { game } = state;
+  if (game.currentPlayer !== HUMAN_SEAT || game.phase !== 'jogar') return [];
+  const inHand = new Set(humanHand(game).map((card) => card.id));
+  return state.drawn.filter((id) => inHand.has(id));
 };
 
 export const isBotTurn = (game: GameState): boolean =>
