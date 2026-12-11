@@ -438,21 +438,41 @@ button {
 }
 
 .assento {
-  display: grid;
+  container: assento / inline-size;
+  display: flex;
   flex: 1;
-  padding: 6px 10px;
+  align-items: baseline;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 10px;
   border: 1px solid rgb(236 241 230 / 0.15);
   border-radius: 10px;
   line-height: 1.2;
 }
 
 .assento-nome {
+  flex: none;
   font-weight: 600;
 }
 
-.assento-info {
+/* A borda tracejada já marca a dupla; a palavra só aparece se couber inteira. */
+.assento-dupla {
   color: var(--texto-fraco);
-  font-size: 0.78rem;
+  font-size: 0.72rem;
+  white-space: nowrap;
+}
+
+@container assento (max-width: 86px) {
+  .assento-dupla {
+    display: none;
+  }
+}
+
+.assento-cartas {
+  margin-left: auto;
+  color: var(--texto-fraco);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .assento-parceiro {
@@ -672,10 +692,20 @@ button {
 
 .mao-cabecalho {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.mao-cabecalho .status {
+  flex: 1;
+}
+
+.mao-ferramentas {
+  display: grid;
+  flex: none;
+  justify-items: end;
   color: var(--texto-fraco);
-  font-size: 0.82rem;
+  font-size: 0.78rem;
 }
 
 /*
