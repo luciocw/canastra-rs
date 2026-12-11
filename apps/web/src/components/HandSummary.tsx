@@ -5,6 +5,7 @@ interface HandSummaryProps {
   readonly game: GameState;
   readonly onNextHand: () => void;
   readonly onNewGame: () => void;
+  readonly onShowTable: () => void;
 }
 
 const ROWS: ReadonlyArray<{ readonly key: keyof Omit<TeamHandScore, 'canastras'>; readonly label: string }> = [
@@ -19,8 +20,20 @@ const ROWS: ReadonlyArray<{ readonly key: keyof Omit<TeamHandScore, 'canastras'>
 
 const signed = (value: number): string => (value > 0 ? `+${value}` : String(value));
 
+const plural = (count: number, one: string, many: string): string => `${count} ${count === 1 ? one : many}`;
+
+/** "1 real, 2 sujas": quantas canastras de cada tipo a dupla fez. */
+export const canastraDetail = (canastras: TeamHandScore['canastras']): string =>
+  [
+    canastras.real > 0 ? plural(canastras.real, 'real', 'reais') : '',
+    canastras.limpa > 0 ? plural(canastras.limpa, 'limpa', 'limpas') : '',
+    canastras.suja > 0 ? plural(canastras.suja, 'suja', 'sujas') : '',
+  ]
+    .filter(Boolean)
+    .join(', ');
+
 /** Placar do fim da mão, com o que cada dupla somou e perdeu. */
-export const HandSummary = ({ game, onNextHand, onNewGame }: HandSummaryProps) => {
+export const HandSummary = ({ game, onNextHand, onNewGame, onShowTable }: HandSummaryProps) => {
   const result = game.history.at(-1);
   if (!result) return null;
   const variant = variantOf(game);
@@ -40,7 +53,14 @@ export const HandSummary = ({ game, onNextHand, onNewGame }: HandSummaryProps) =
           ? 'Vocês ganharam a partida'
           : 'Você ganhou a partida'
         : `${teamName(game, winner)} ${game.mode === 'duplas' ? 'ganharam' : 'ganhou'} a partida`;
-  const rows = ROWS.filter((row) => result.teams.some((team) => team[row.key] !== 0));
+  const hasCanastra = (team: TeamHandScore): boolean =>
+    team.canastras.real + team.canastras.limpa + team.canastras.suja > 0;
+  const rows = ROWS.filter((row) =>
+    result.teams.some((team) => team[row.key] !== 0 || (row.key === 'canastraBonus' && hasCanastra(team))),
+  );
+  // Na tradicional, sem canastra real as limpas e sujas não somam bônus.
+  const unpaid = (team: TeamHandScore): boolean =>
+    variant.bonusNeedsReal && team.canastras.real === 0 && hasCanastra(team);
 
   return (
     <div className="painel-fundo" role="dialog" aria-modal="true" aria-labelledby="resumo-titulo">
@@ -67,7 +87,15 @@ export const HandSummary = ({ game, onNextHand, onNewGame }: HandSummaryProps) =
               <tr key={row.key}>
                 <th scope="row">{row.label}</th>
                 {result.teams.map((team, index) => (
-                  <td key={index}>{signed(team[row.key])}</td>
+                  <td key={index}>
+                    {signed(team[row.key])}
+                    {row.key === 'canastraBonus' && hasCanastra(team) ? (
+                      <span className="resumo-detalhe">
+                        {canastraDetail(team.canastras)}
+                        {unpaid(team) ? ', sem real não valem' : ''}
+                      </span>
+                    ) : null}
+                  </td>
                 ))}
               </tr>
             ))}
@@ -89,6 +117,9 @@ export const HandSummary = ({ game, onNextHand, onNewGame }: HandSummaryProps) =
           <p className="painel-sub">Ganha quem passar de {variant.target.toLocaleString('pt-BR')} pontos.</p>
         ) : null}
         <div className="painel-acoes">
+          <button type="button" className="botao" onClick={onShowTable}>
+            Ver a mesa
+          </button>
           {winner === null ? (
             <button type="button" className="botao botao-principal" onClick={onNextHand}>
               Dar a próxima mão
